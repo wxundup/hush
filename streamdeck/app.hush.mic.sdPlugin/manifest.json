@@ -1,0 +1,248 @@
+{
+  "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
+  "UUID": "app.hush.mic",
+  "Name": "Hush",
+  "Version": "0.1.0.0",
+  "Author": "Hush",
+  "Description": "Mute, push to talk, voices, presets and sounds from Hush.",
+  "Icon": "img/plugin",
+  "Category": "Hush",
+  "CategoryIcon": "img/category",
+  "CodePath": "plugin.js",
+  "SDKVersion": 3,
+  "Software": {
+    "MinimumVersion": "7.1"
+  },
+  "Nodejs": {
+    "Version": "24"
+  },
+  "OS": [
+    {
+      "Platform": "windows",
+      "MinimumVersion": "10"
+    }
+  ],
+  "Actions": [
+    {
+      "UUID": "app.hush.mic.mute",
+      "Name": "Mute",
+      "Tooltip": "Mutes your mic everywhere",
+      "Icon": "img/mute-list",
+      "Controllers": [
+        "Keypad"
+      ],
+      "DisableAutomaticStates": true,
+      "States": [
+        {
+          "Image": "img/mute-0",
+          "Name": "Live",
+          "TitleAlignment": "middle",
+          "ShowTitle": true,
+          "FontSize": 11
+        },
+        {
+          "Image": "img/mute-1",
+          "Name": "Muted",
+          "TitleAlignment": "middle",
+          "ShowTitle": true,
+          "FontSize": 11
+        }
+      ]
+    },
+    {
+      "UUID": "app.hush.mic.talk",
+      "Name": "Hold to talk or mute",
+      "Tooltip": "Talks while held in push to talk. Mutes while held in the other modes",
+      "Icon": "img/talk-list",
+      "Controllers": [
+        "Keypad"
+      ],
+      "DisableAutomaticStates": true,
+      "States": [
+        {
+          "Image": "img/talk-0",
+          "Name": "Quiet",
+          "TitleAlignment": "middle",
+          "ShowTitle": true,
+          "FontSize": 11
+        },
+        {
+          "Image": "img/talk-1",
+          "Name": "Talking",
+          "TitleAlignment": "middle",
+          "ShowTitle": true,
+          "FontSize": 11
+        }
+      ],
+      "SupportedInMultiActions": false
+    },
+    {
+      "UUID": "app.hush.mic.voice",
+      "Name": "Voice changer",
+      "Tooltip": "Switches your changed voice on or off",
+      "Icon": "img/voice-list",
+      "Controllers": [
+        "Keypad"
+      ],
+      "DisableAutomaticStates": true,
+      "States": [
+        {
+          "Image": "img/voice-0",
+          "Name": "Off",
+          "TitleAlignment": "middle",
+          "ShowTitle": true,
+          "FontSize": 11
+        },
+        {
+          "Image": "img/voice-1",
+          "Name": "On",
+          "TitleAlignment": "middle",
+          "ShowTitle": true,
+          "FontSize": 11
+        }
+      ]
+    },
+    {
+      "UUID": "app.hush.mic.clean",
+      "Name": "Clean my mic",
+      "Tooltip": "Switches all of Hush on or off",
+      "Icon": "img/clean-list",
+      "Controllers": [
+        "Keypad"
+      ],
+      "DisableAutomaticStates": true,
+      "States": [
+        {
+          "Image": "img/clean-0",
+          "Name": "Off",
+          "TitleAlignment": "middle",
+          "ShowTitle": true,
+          "FontSize": 11
+        },
+        {
+          "Image": "img/clean-1",
+          "Name": "On",
+          "TitleAlignment": "middle",
+          "ShowTitle": true,
+          "FontSize": 11
+        }
+      ]
+    },
+    {
+      "UUID": "app.hush.mic.preset",
+      "Name": "Preset",
+      "Tooltip": "Switches to a preset",
+      "Icon": "img/preset-list",
+      "Controllers": [
+        "Keypad"
+      ],
+      "DisableAutomaticStates": true,
+      "States": [
+        {
+          "Image": "img/preset-0",
+          "Name": "Not in use",
+          "TitleAlignment": "bottom",
+          "ShowTitle": true,
+          "FontSize": 11
+        },
+        {
+          "Image": "img/preset-1",
+          "Name": "In use",
+          "TitleAlignment": "bottom",
+          "ShowTitle": true,
+          "FontSize": 11
+        }
+      ],
+      "PropertyInspectorPath": "ui/pick.html"
+    },
+    {
+      "UUID": "app.hush.mic.sound",
+      "Name": "Play a sound",
+      "Tooltip": "Plays a soundboard sound. Press again to stop it",
+      "Icon": "img/sound-list",
+      "Controllers": [
+        "Keypad"
+      ],
+      "DisableAutomaticStates": true,
+      "States": [
+        {
+          "Image": "img/sound-0",
+          "Name": "Stopped",
+          "TitleAlignment": "bottom",
+          "ShowTitle": true,
+          "FontSize": 11
+        },
+        {
+          "Image": "img/sound-1",
+          "Name": "Playing",
+          "TitleAlignment": "bottom",
+          "ShowTitle": true,
+          "FontSize": 11
+        }
+      ],
+      "PropertyInspectorPath": "ui/pick.html"
+    },
+    {
+      "UUID": "app.hush.mic.stopsounds",
+      "Name": "Stop all sounds",
+      "Tooltip": "Stops every sound that is playing",
+      "Icon": "img/stopsounds-list",
+      "Controllers": [
+        "Keypad"
+      ],
+      "DisableAutomaticStates": true,
+      "States": [
+        {
+          "Image": "img/stopsounds-0",
+          "TitleAlignment": "middle",
+          "ShowTitle": true,
+          "FontSize": 11
+        }
+      ]
+    },
+    {
+      "UUID": "app.hush.mic.replay",
+      "Name": "Save last 30 seconds",
+      "Tooltip": "Saves what others just heard from you",
+      "Icon": "img/replay-list",
+      "Controllers": [
+        "Keypad"
+      ],
+      "DisableAutomaticStates": true,
+      "States": [
+        {
+          "Image": "img/replay-0",
+          "TitleAlignment": "middle",
+          "ShowTitle": true,
+          "FontSize": 11
+        }
+      ]
+    },
+    {
+      "UUID": "app.hush.mic.record",
+      "Name": "Record",
+      "Tooltip": "Starts or stops recording your clean voice to a file",
+      "Icon": "img/record-list",
+      "Controllers": [
+        "Keypad"
+      ],
+      "DisableAutomaticStates": true,
+      "States": [
+        {
+          "Image": "img/record-0",
+          "Name": "Stopped",
+          "TitleAlignment": "middle",
+          "ShowTitle": true,
+          "FontSize": 11
+        },
+        {
+          "Image": "img/record-1",
+          "Name": "Recording",
+          "TitleAlignment": "middle",
+          "ShowTitle": true,
+          "FontSize": 11
+        }
+      ]
+    }
+  ]
+}

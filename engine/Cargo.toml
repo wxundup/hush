@@ -1,0 +1,23 @@
+[package]
+name = "hush-engine"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "download-binaries", "tls-native", "api-24"] }
+sonora = "0.3"
+sonora-aec3 = "0.3"
+nnnoiseless = { version = "0.5.2", default-features = false }
+realfft = "3.5"
+wasapi = "0.29"
+rtrb = "0.3"
+arc-swap = "1"
+parking_lot = "0.12"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+hound = "3.5"
+symphonia = { version = "0.5", default-features = false, features = ["mp3", "aac", "isomp4", "ogg", "vorbis", "flac", "wav", "aiff", "mkv", "pcm", "adpcm"] }
+symphonia-adapter-libopus = "0.2.9"
+anyhow = "1"
+log = "0.4"
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_System_Threading", "Win32_System_Com", "Win32_Media_Audio", "Win32_Media_MediaFoundation", "Win32_System_Variant", "Win32_System_Com_StructuredStorage", "Win32_Media_Audio_Endpoints", "Win32_Security"] }
