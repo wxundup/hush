@@ -1,21 +1,31 @@
 //! Writes finished sound to disk. MP3 and M4A use the encoders that come with Windows.
 use anyhow::{Context, Result, bail};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use windows::{Win32::Media::MediaFoundation::*, core::{GUID, HSTRING, Interface}};
 
 /// Asks `get` for the sound a second at a time. The file only takes its final name once it is complete.
 pub fn save(path: &Path, len: usize, get: &mut dyn FnMut(usize, &mut [f32]) -> Result<()>) -> Result<()> {
     let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("").to_lowercase();
-    let part = path.with_extension(format!("part.{ext}"));
+    if !["wav", "mp3", "m4a"].contains(&ext.as_str()) { bail!("Hush can save as WAV, MP3 or M4A."); }
+    let part = reserve(path, &ext)?;
     let r = match ext.as_str() {
         "wav" => wav(&part, len, get),
         "mp3" => windows_encoder(&part, &MFAudioFormat_MP3, len, get).context("Windows could not make an MP3. Save it as WAV instead"),
-        "m4a" => windows_encoder(&part, &MFAudioFormat_AAC, len, get).context("Windows could not make an M4A. Save it as WAV instead"),
-        _ => bail!("Hush can save as WAV, MP3 or M4A."),
+        _ => windows_encoder(&part, &MFAudioFormat_AAC, len, get).context("Windows could not make an M4A. Save it as WAV instead"),
     };
     let r = r.and_then(|_| Ok(std::fs::rename(&part, path)?));
     if r.is_err() { let _ = std::fs::remove_file(&part); }
     r
+}
+
+/// An empty file next to `path` under a name nobody uses, so writing to it cannot destroy anything.
+fn reserve(path: &Path, ext: &str) -> Result<PathBuf> {
+    let name = path.file_stem().unwrap_or_default().to_string_lossy();
+    for n in 0..1000 {
+        let p = path.with_file_name(format!("{name}.hush-{}-{n}.{ext}", std::process::id()));
+        match std::fs::File::create_new(&p) { Ok(_) => return Ok(p), Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {} Err(e) => return Err(e.into()) }
+    }
+    bail!("Hush could not find a free name next to this file.")
 }
 
 fn blocks(len: usize, get: &mut dyn FnMut(usize, &mut [f32]) -> Result<()>, put: &mut dyn FnMut(usize, &[f32]) -> Result<()>) -> Result<()> {

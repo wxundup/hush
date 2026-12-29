@@ -21,14 +21,16 @@ class Hush {
   toast = $state<{ text: string; undo?: boolean } | null>(null);
   private undos = $state<Record<string, number>>({}); adding = $state(false);
   steps: [number, number, number][] = []; total = 0; traces: Record<string, number[]> = {};
-  private past: Record<string, { sound: Sound; preset: string }[]> = {}; private changed_ = new Set<string>(); private lastEdit = 0; private sending = false; private toastTimer = 0; private polling = 0;
+  private past: Record<string, { sound: Sound; preset: string }[]> = {}; private changed_ = new Set<string>(); private lastEdit: Record<string, number> = {}; private sending = false; private toastTimer = 0; private polling = 0;
 
   private get take() { return this.page === 'files' ? this.takes[this.file] : undefined; }
   private get key() { return this.take ? this.file : ''; }
   get sound() { return this.take?.sound ?? this.mic; } set sound(v: Sound) { if (this.take) this.take.sound = v; else this.mic = v; }
   get presetId() { return this.take ? this.take.preset : this.prefs.preset; }
   private setPreset(id: string) { if (this.take) this.take.preset = id; else if (id !== this.prefs.preset) this.setPrefs({ preset: id }); }
-  get canUndo() { return (this.undos[this.key] ?? 0) > 0; }
+  /** A file that is still loading has no settings yet, and the mic's must not stand in for them. */
+  private get blank() { return this.page === 'files' && !this.take; }
+  get canUndo() { return !this.blank && (this.undos[this.key] ?? 0) > 0; }
   get item() { return this.files.find((f) => f.id === this.file); }
   /** The setting on the right, or nothing when that side shows a report instead. */
   get feature() { return this.page === 'files' && MIC_ONLY.includes(this.selected) ? undefined : byId[this.selected]; }
@@ -47,7 +49,7 @@ class Hush {
     on<Live>('live', (e) => {
       this.live = e.payload;
       // The engine may step down to a lighter model by itself; show that.
-      if (Date.now() - this.lastEdit > 1000 && this.mic.noise && e.payload.sound.noise.engine !== this.mic.noise.engine) this.mic.noise.engine = e.payload.sound.noise.engine;
+      if (Date.now() - (this.lastEdit[''] ?? 0) > 1000 && this.mic.noise && e.payload.sound.noise.engine !== this.mic.noise.engine) this.mic.noise.engine = e.payload.sound.noise.engine;
     });
     on<Devices>('devices', (e) => (this.chosen = e.payload));
     on<string>('say', (e) => this.say(e.payload));
@@ -69,12 +71,12 @@ class Hush {
   /** Call before changing the sound. Edits close together count as one step for undo. */
   remember(force = false, key = this.key) {
     const now = Date.now();
-    if (force || now - this.lastEdit > 700) { const p = (this.past[key] ??= []); p.push({ sound: $state.snapshot(key ? this.takes[key].sound : this.mic) as Sound, preset: key ? this.takes[key].preset : this.prefs.preset }); if (p.length > 100) p.shift(); this.undos[key] = p.length; }
-    this.lastEdit = now;
+    if (force || now - (this.lastEdit[key] ?? 0) > 700) { const p = (this.past[key] ??= []); p.push({ sound: $state.snapshot(key ? this.takes[key].sound : this.mic) as Sound, preset: key ? this.takes[key].preset : this.prefs.preset }); if (p.length > 100) p.shift(); this.undos[key] = p.length; }
+    this.lastEdit[key] = now;
   }
   /** Sends the newest state, at most one message in flight, so dragging a slider never queues up. */
-  async apply() {
-    this.changed_.add(this.key); if (this.sending) return;
+  async apply(key = this.key) {
+    this.changed_.add(key); if (this.sending) return;
     this.sending = true;
     for (const id of this.changed_) { this.changed_.delete(id); if (id && !this.takes[id]) continue; await (id ? invoke('file_sound', { id, sound: $state.snapshot(this.takes[id].sound) }) : invoke('set_sound', { sound: $state.snapshot(this.mic) })); }
     this.sending = false;
@@ -87,7 +89,7 @@ class Hush {
   }
   setStrength(v: number) { this.remember(); this.sound.strength = v; this.apply(); }
   replace(s: Sound) { this.remember(true); this.sound = structuredClone($state.snapshot(s) as Sound); this.apply(); }
-  undo() { const p = this.past[this.key]?.pop(); if (!p) return; this.undos[this.key]--; this.sound = p.sound; this.setPreset(p.preset); this.lastEdit = 0; this.apply(); this.toast = null; }
+  undo() { if (this.blank) return; const p = this.past[this.key]?.pop(); if (!p) return; this.undos[this.key]--; this.sound = p.sound; this.setPreset(p.preset); this.lastEdit[this.key] = 0; this.apply(); this.toast = null; }
   resetFeature(id: string) { this.remember(true); this.sound[id] = structuredClone(this.defaults[id]); this.apply(); }
 
   setDevices(d: Partial<Devices>) { Object.assign(this.chosen, d); invoke('set_devices', { devices: $state.snapshot(this.chosen) }); }
@@ -119,7 +121,7 @@ class Hush {
     if (list.length ? !this.item : this.file) this.choose(list[0]?.id ?? '');
   }
   async addFiles(paths: string[]) { if (!paths.length) return; const id = await invoke<string | null>('files_add', { paths }); if (id) { this.choose(id); this.selected = 'check'; } }
-  choose(id: string) { this.file = id; this.traces = {}; invoke('file_choose', { id }); }
+  choose(id: string) { this.file = id; this.traces = {}; if (this.item?.report?.notes.some((n) => n.id === 'end')) this.selected = 'check'; invoke('file_choose', { id }); }
   removeFile(id: string) { const i = this.files.findIndex((f) => f.id === id); const next = this.files[i + 1] ?? this.files[i - 1]; this.files = this.files.filter((f) => f.id !== id); if (id === this.file) this.choose(next?.id ?? ''); invoke('file_remove', { id }); delete this.takes[id]; delete this.past[id]; }
   async tuneFile() { this.remember(true); try { await invoke('file_tune', { id: this.file }); } catch (e) { this.say(String(e)); } }
   async playFile(on: boolean) { try { await invoke('file_play', { on }); } catch (e) { this.say(String(e)); } }
@@ -133,7 +135,8 @@ class Hush {
       const c = await invoke<Check>('check'); if (this.check.phase === 'idle') return;
       this.check = c;
       if (c.phase === 'done' || c.phase === 'failed') clearInterval(this.polling);
-      if (c.phase === 'done') { this.replace(c.sound); this.setPrefs({ preset: '', welcomed: true }); }
+      // You may have gone to the Files page meanwhile, and this is about the mic.
+      if (c.phase === 'done') { this.remember(true, ''); this.mic = structuredClone(c.sound); this.apply(''); this.setPrefs({ preset: '', welcomed: true }); }
     }, 90);
   }
   cancelCheck() { clearInterval(this.polling); this.check = { phase: 'idle' }; invoke('cancel_check'); }

@@ -41,7 +41,7 @@ impl Pcm {
 
 #[derive(Clone, PartialEq)]
 enum Phase { Waiting, Loading, Ready, Failed(String) }
-struct Raw { pcm: Pcm, len: usize, peaks: Vec<f32> }
+struct Raw { pcm: Pcm, len: usize, peaks: Vec<f32>, whole: bool }
 impl Raw { fn hops(&self) -> usize { self.len.div_ceil(HOP) } }
 /// The slow part: what it was made with, which pieces are finished, and their ends, for blending into each other.
 struct Front { key: Sound, done: Vec<bool>, taken: Vec<bool>, ends: Vec<Option<(Hop, Hop)>> }
@@ -176,7 +176,7 @@ fn load(s: &Shared) {
         *i.phase.lock() = Phase::Loading;
         let r = (|| {
             let pcm = Pcm::new(&s.dir)?; let (mut len, mut peaks, mut part) = (0usize, Vec::<f32>::new(), 0usize);
-            clip::decode(&i.path, &mut |x| {
+            let whole = clip::decode(&i.path, &mut |x| {
                 if i.gone.load(Relaxed) || s.quit.load(Relaxed) { bail!("Removed."); }
                 if len + x.len() > MAX_HOURS * 3600 * 48_000 { bail!("This file is longer than {MAX_HOURS} hours."); }
                 pcm.write(len, x)?; len += x.len();
@@ -187,7 +187,7 @@ fn load(s: &Shared) {
             if peaks.iter().all(|p| *p < 1e-5) { bail!("This file is completely silent."); }
             *i.peaks.lock() = vec![0.0; peaks.len()];
             let _ = i.front_pcm.set(Pcm::new(&s.dir)?); let _ = i.clean.set(Pcm::new(&s.dir)?);
-            let r = Raw { pcm, len, peaks }; tune(&i, &r)?; let _ = i.raw.set(r); Ok(())
+            let r = Raw { pcm, len, peaks, whole }; tune(&i, &r)?; let _ = i.raw.set(r); Ok(())
         })();
         match r { Ok(()) => *i.phase.lock() = Phase::Ready, Err(e) => i.fail(e) }
     }
@@ -204,12 +204,15 @@ fn tune(i: &Item, r: &Raw) -> Result<()> {
     let secs: Vec<&[f32]> = loud.chunks(100).filter(|c| c.len() == 100 || loud.len() < 100).collect();
     let mut order: Vec<usize> = (0..secs.len()).filter(|&k| secs[k].iter().all(|v| *v > -95.0)).collect();
     order.sort_by(|a, b| { let m = |k: usize| secs[k].iter().sum::<f32>(); m(*a).total_cmp(&m(*b)) });
-    let take = |from: &[usize]| -> Result<Vec<f32>> { let mut out = vec![0f32; from.len() * 48_000]; for (o, k) in out.chunks_exact_mut(48_000).zip(from) { r.pcm.read(k * 48_000, o)?; } Ok(out) };
+    let take = |from: &[usize]| -> Result<Vec<f32>> { let mut out = vec![0f32; from.len() * 48_000]; for (o, k) in out.chunks_exact_mut(48_000).zip(from) { r.pcm.read(k * 48_000, o)?; }
+        // The last second of a file is rarely a full one, and the silence after it is not part of the recording.
+        if from.last().is_some_and(|k| (k + 1) * 48_000 > r.len) { out.truncate(out.len() - ((from[from.len() - 1] + 1) * 48_000 - r.len)); } Ok(out) };
     let quiet = take(&order[..order.len().min(3)])?;
     let talks: Vec<usize> = secs.iter().map(|c| c.iter().filter(|v| **v > top - 20.0).count()).collect(); let span = secs.len().min(30);
     let best = (0..=secs.len() - span).max_by_key(|&k| (talks[k..k + span].iter().sum::<usize>(), std::cmp::Reverse(k))).unwrap_or(0);
     let talk = take(&(best..best + span).collect::<Vec<_>>())?;
-    let report = check::analyze_file(if quiet.is_empty() { &talk } else { &quiet }, &talk, floor);
+    let mut report = check::analyze_file(if quiet.is_empty() { &talk } else { &quiet }, &talk, floor);
+    if !r.whole { report.notes.insert(0, check::Note { id: "end", level: 2, text: "The end of this file is missing or damaged. Hush cleaned everything it could read.".into() }); }
     let sound = check::recommend(&report, &i.sound.load());
     *i.report.lock() = Some(report); i.settled.lock().clear(); i.change(sound); i.tunes.fetch_add(1, SeqCst); Ok(())
 }

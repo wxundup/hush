@@ -39,3 +39,45 @@ fn bad_files_say_why_and_never_block_the_good_ones() {
     let mut s = l[4].sound.clone(); s.noise.engine = NoiseEngine::Fast; f.set_sound(&l[4].id, s); f.save(&l[4].id, &d.join("out.wav")).unwrap(); assert_eq!(read(&d.join("out.wav")).len(), 48_000);
     let _ = std::fs::remove_dir_all(d);
 }
+
+#[test]
+fn saving_leaves_neighbouring_files_alone() {
+    let d = dir("near"); write(&d.join("in.wav"), 48_000, &talk(1.0)); for n in ["wanted.part.wav", "wanted.part.xyz"] { std::fs::write(d.join(n), b"mine").unwrap(); }
+    let f = Files::start(d.join("work"), Ears::none()); let id = f.add(vec![d.join("in.wav")]).unwrap(); wait(&f, |i| i.report.is_some()); f.set_sound(&id, only());
+    f.save(&id, &d.join("wanted.wav")).unwrap(); assert!(f.save(&id, &d.join("wanted.xyz")).is_err());
+    for n in ["wanted.part.wav", "wanted.part.xyz"] { assert_eq!(std::fs::read(d.join(n)).ok().as_deref(), Some(&b"mine"[..]), "{n}"); }
+    let mut all: Vec<_> = std::fs::read_dir(&d).unwrap().map(|f| f.unwrap().file_name().into_string().unwrap()).collect(); all.sort(); assert_eq!(all, ["in.wav", "wanted.part.wav", "wanted.part.xyz", "wanted.wav", "work"]);
+    drop(f); let _ = std::fs::remove_dir_all(d);
+}
+
+#[test]
+fn broken_samples_do_not_silence_the_rest() {
+    let d = dir("nan"); let mut x = talk(3.0); for (i, v) in [(30_000, f32::NAN), (60_000, f32::INFINITY), (90_000, 1e30)] { x[i] = v; } write(&d.join("in.wav"), 48_000, &x);
+    let f = Files::start(d.join("work"), Ears::none()); let id = f.add(vec![d.join("in.wav")]).unwrap(); wait(&f, |i| i.report.is_some()); f.set_sound(&id, only()); f.save(&id, &d.join("out.wav")).unwrap();
+    let (y, p) = (read(&d.join("out.wav")), |v: &[f32]| v.iter().map(|v| v * v).sum::<f32>() / v.len() as f32); assert!(p(&y[100_000..]) > p(&x[100_000..]) * 0.3, "{} of {}", p(&y[100_000..]), p(&x[100_000..]));
+    drop(f); let _ = std::fs::remove_dir_all(d);
+}
+
+#[test]
+fn a_file_cut_short_still_opens_and_says_so() {
+    let d = dir("cut"); write(&d.join("whole.wav"), 48_000, &talk(4.0)); let b = std::fs::read(d.join("whole.wav")).unwrap(); std::fs::write(d.join("cut.wav"), &b[..b.len() / 2]).unwrap();
+    let f = Files::start(d.join("work"), Ears::none()); f.add(vec![d.join("whole.wav"), d.join("cut.wav")]);
+    let t = Instant::now(); while f.list().iter().any(|i| i.report.is_none()) { assert!(t.elapsed() < Duration::from_secs(30)); std::thread::sleep(Duration::from_millis(10)); }
+    let l = f.list(); let says = |i: &Info| i.report.as_ref().unwrap().notes.iter().any(|n| n.id == "end"); assert!(!says(&l[0])); assert!(says(&l[1]) && (l[1].seconds - 2.0).abs() < 0.05, "{}", l[1].seconds);
+    f.tune(&l[1].id).unwrap(); assert!(says(&f.list()[1]), "forgotten after tuning again");
+    drop(f); let _ = std::fs::remove_dir_all(d);
+}
+
+#[test]
+fn a_very_short_file_is_measured_without_made_up_silence() {
+    let d = dir("short"); write(&d.join("in.wav"), 48_000, &(0..4800).map(|i| (TAU * 200.0 * i as f32 / SR).sin() * 0.1).collect::<Vec<_>>());
+    let f = Files::start(d.join("work"), Ears::none()); f.add(vec![d.join("in.wav")]); let r = wait(&f, |i| i.report.is_some()).report.unwrap();
+    assert!(r.noise_db > -40.0 && r.voice_db.is_finite(), "floor {} voice {}", r.noise_db, r.voice_db);
+    drop(f); let _ = std::fs::remove_dir_all(d);
+}
+
+#[test]
+fn a_decoder_that_panics_is_only_an_error() {
+    let d = dir("panic"); write(&d.join("in.wav"), 48_000, &talk(0.5));
+    assert!(hush_engine::clip::decode(&d.join("in.wav"), &mut |_| panic!("on purpose"), &|_| {}).is_err()); let _ = std::fs::remove_dir_all(d);
+}
