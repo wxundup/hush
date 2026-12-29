@@ -10,6 +10,7 @@
 | [wasapi-rs](https://github.com/HEnquist/wasapi-rs), [RealFFT](https://github.com/HEnquist/realfft), [Tauri](https://tauri.app) | Windows audio, math, app window | MIT or Apache 2.0 |
 | [Symphonia](https://github.com/pdeljanov/Symphonia) by Philip Deljanov, unmodified | Reading sound files | MPL 2.0 |
 | [libopus](https://opus-codec.org) through [symphonia-adapter-libopus](https://github.com/aschey/symphonia-adapters) | Reading Opus voice messages | BSD 3-Clause, adapter MIT or Apache 2.0 |
+| Microsoft Visual C++ runtime, unmodified | Needed by ONNX Runtime | Microsoft Visual Studio redistributable terms |
 | [Tokio](https://tokio.rs) | Stream Deck connection | MIT |
 | [Phosphor Icons](https://phosphoricons.com) | Icons | MIT |
 | [Hanken Grotesk](https://github.com/marcologous/hanken-grotesk) | Typeface | SIL Open Font License 1.1 |

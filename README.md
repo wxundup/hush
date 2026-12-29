@@ -18,7 +18,9 @@ Hush cleans up voices on Windows. It cleans your microphone live, so Discord, ga
 
 ## Install
 
-There is no download yet, so [build it](#build). The installer is not code signed, and Windows SmartScreen warns about it.
+Download the installer from the [latest release](https://github.com/wxundup/hush/releases/latest) and run it. You need 64-bit Windows 11.
+
+The installer is not code signed, so Windows SmartScreen warns about it. Choose **More info**, then **Run anyway**. Each release lists the installer's SHA-256, so you can check that your download is the same file. You can also [build it yourself](#build).
 
 ## Clean a recording
 
@@ -83,8 +85,11 @@ The Hush microphone is a USB microphone made of software. `engine/src/usbmic.rs`
 
 The Stream Deck plugin sends commands over the named pipe `hush-control`, which web pages and other computers cannot reach. `src-tauri/src/control.rs` lists the commands.
 
-## Before a public release
+## Known limits
 
-- The microphone uses the USB id 1209:0001, which is meant for testing. Request a free one at pid.codes.
+- The Hush microphone still uses the USB id 1209:0001, which is shared by test devices. If you have another device with that id, Windows can confuse the two.
 - The app and its installer are not code signed.
-- `THIRD-PARTY.md` lists the licences of everything included.
+
+## Included software
+
+`THIRD-PARTY.md` lists the software included in Hush, and `THIRD-PARTY-LICENSES.txt` has the full license texts.
