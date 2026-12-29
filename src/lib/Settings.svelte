@@ -4,6 +4,7 @@
   import { inputs, outputs, pickOutput } from './devices'; import { hush } from './state.svelte';
   let { page }: { page: 'devices' | 'settings' } = $props();
   const c = $derived(hush.chosen), p = $derived(hush.prefs);
+  const u = $derived(hush.update), busy = $derived(u.state === 'loading' || u.state === 'installing'); const news = $derived([...new Set(u.notes.split('\n').filter((l) => l.startsWith('- ')).map((l) => l.slice(2)))]);
   const speakers = $derived(hush.live.devices.outputs.filter((d) => d.kind !== 'hush')); const real = $derived(speakers.filter((d) => d.kind === 'real')); const std = $derived(real.find((d) => d.default) ?? real[0]);
   const play = (cur: string) => [{ value: '', label: std ? `Windows default, ${std.name}` : 'Windows default' }, ...speakers.map((d) => ({ value: d.id, label: d.name })), ...(cur && !speakers.some((d) => d.id === cur) ? [{ value: cur, label: 'Unplugged device' }] : [])];
   const binds = [['muteKey', 'Mute'], ['toggleKey', 'Cleaning on or off'], ['voiceKey', 'Voice changer on or off'], ['recordKey', 'Start or stop recording'], ['replayKey', 'Save the last 30 seconds'], ['stopKey', 'Stop all sounds']] as const;
@@ -57,7 +58,18 @@
   </section>
   <section><h2>Your voice</h2>
     <div class="set line"><div><h3>Forget what Hush learned</h3><p>Do this when someone else uses this mic. Everything stays on this PC.</p></div><button class="btn" type="button" onclick={() => { invoke('forget_voice'); hush.say('Forgotten. Hush relearns your voice as you talk.'); }}>Forget</button></div>
-    <p class="soft">Hush {hush.version}</p>
+  </section>
+  <section id="updates"><h2>Updates</h2>
+    {#if u.version}
+      <div class="set line"><div><h3>Hush {u.version} is ready</h3><p role="status">{u.state === 'loading' ? 'Downloading. Your mic keeps working.' : u.state === 'installing' ? 'Installing. Hush opens again by itself.' : `You have ${hush.version}. Hush closes for a few seconds to update, and your mic pauses.${hush.files.length ? ' It also empties the list on the Files page, so save those first.' : ''}`}</p></div>
+        <button class="btn main" type="button" disabled={busy} onclick={() => invoke('update_install')}>{busy ? `${Math.round(u.progress * 100)}%` : 'Update and restart'}</button></div>
+      {#if news.length}<div class="set"><h3>What is new</h3><ul>{#each news as n (n)}<li>{n}</li>{/each}</ul></div>{/if}
+    {:else}
+      <div class="set line"><div><h3>Hush {hush.version}</h3><p role="status">{u.state === 'checking' ? 'Looking for a newer version.' : u.state === 'current' ? 'This is the newest version.' : 'Hush has not looked for a newer version yet.'}</p></div>
+        <button class="btn" type="button" disabled={u.state === 'checking'} onclick={() => invoke('update_check')}>Check now</button></div>
+    {/if}
+    {#if u.error}<p class="wrong" role="alert">{u.error}</p>{/if}
+    <div class="set line"><div><h3>Look for updates by itself</h3><p>Asks GitHub for the newest version. Your sound and settings stay on this PC.</p></div><Switch label="Look for updates by itself" on={p.updates} change={(v) => hush.setPrefs({ updates: v })} /></div>
   </section>
 {/if}
 </div></div>
@@ -65,6 +77,6 @@
   .page { height: 100%; overflow-y: auto; padding: 20px 20px 32px; container-type: inline-size; } .cols { columns: 2; column-gap: 56px; max-width: 1080px; }
   section { break-inside: avoid; padding-bottom: 32px; } h2 { margin-bottom: 14px; }
   .set { margin-bottom: 18px; } .set :global(.select) { display: flex; margin: 6px 0; } .set :global(.select select) { width: 100%; } .set > :global(.choice) { margin: 6px 0; } .line > :global(.choice) { margin: 0; }
-  .set > :global(.strip) { margin-top: 6px; } .line { display: flex; align-items: center; justify-content: space-between; gap: 20px; } p { color: var(--soft); font-size: 13px; text-wrap: pretty; } .deck p { font-size: 14px; }
+  .set > :global(.strip) { margin-top: 6px; } .line { display: flex; align-items: center; justify-content: space-between; gap: 20px; } p { color: var(--soft); font-size: 13px; text-wrap: pretty; } .deck p { font-size: 14px; } .line > .btn { flex: none; } ul { display: grid; gap: 6px; margin-top: 6px; padding-left: 18px; color: var(--soft); font-size: 13px; } .wrong { margin-bottom: 18px; color: var(--bad); }
   @container (max-width: 760px) { .cols { columns: 1; max-width: 560px; } }
 </style>

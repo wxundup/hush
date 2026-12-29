@@ -3,6 +3,7 @@ mod control;
 mod driver;
 mod keys;
 mod store;
+mod update;
 
 use hush_engine::{board::Cue, clip, files::{Files, Info, Playing, Wave}, engine::{Check, Engine, Frame, Listen, Status}, io::{DeviceList, HUSH_MIC, Kind}, settings::*};
 use parking_lot::Mutex;
@@ -12,7 +13,7 @@ use store::{Clip, Prefs, Saved, Store, UserPreset};
 use tauri::{AppHandle, Emitter, Manager, State, WindowEvent, image::Image, ipc::Channel as Pipe, menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem}, path::BaseDirectory, tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent}};
 use tauri_plugin_autostart::ManagerExt;
 
-struct App { files: Files, sounds: Mutex<Vec<Clip>>, dir: PathBuf, talk_button: AtomicBool, decks: AtomicU32, engine: Engine, prefs: Mutex<Prefs>, presets: Mutex<Vec<UserPreset>>, store: Mutex<Store>, pipe: Mutex<Option<Pipe<Tick>>>, driver: Mutex<driver::State>, driver_error: Mutex<Option<String>>, tray: Mutex<Option<(CheckMenuItem<tauri::Wry>, CheckMenuItem<tauri::Wry>)>> }
+struct App { files: Files, sounds: Mutex<Vec<Clip>>, dir: PathBuf, talk_button: AtomicBool, decks: AtomicU32, engine: Engine, prefs: Mutex<Prefs>, presets: Mutex<Vec<UserPreset>>, store: Mutex<Store>, pipe: Mutex<Option<Pipe<Tick>>>, driver: Mutex<driver::State>, driver_error: Mutex<Option<String>>, tray: Mutex<Option<(CheckMenuItem<tauri::Wry>, CheckMenuItem<tauri::Wry>)>>, menu: Mutex<Option<Menu<tauri::Wry>>>, update: Mutex<update::State> }
 type S<'a> = State<'a, App>;
 
 #[derive(Serialize)]
@@ -24,7 +25,7 @@ struct Live { status: Status, devices: DeviceList, sound: Sound, on: bool, mute:
 struct SoundInfo { #[serde(flatten)] clip: Clip, ready: bool }
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct Boot { live: Live, chosen: Devices, prefs: Prefs, presets: Vec<PresetInfo>, defaults: Sound, autostart: bool, version: String, files: Vec<Info> }
+struct Boot { live: Live, chosen: Devices, prefs: Prefs, presets: Vec<PresetInfo>, defaults: Sound, autostart: bool, version: String, files: Vec<Info>, update: update::View }
 /// What the window hears 30 times a second.
 #[derive(Clone, Serialize)]
 struct Tick { #[serde(flatten)] frame: Frame, files: Playing }
@@ -47,7 +48,7 @@ impl App {
 #[tauri::command]
 fn boot(app: AppHandle, s: S, frames: Pipe<Tick>) -> Boot {
     *s.pipe.lock() = Some(frames);
-    Boot { live: s.live(), chosen: s.engine.devices(), prefs: s.prefs.lock().clone(), presets: s.all_presets(), defaults: Sound::default(), autostart: app.autolaunch().is_enabled().unwrap_or(false), version: app.package_info().version.to_string(), files: s.files.list() }
+    Boot { live: s.live(), chosen: s.engine.devices(), prefs: s.prefs.lock().clone(), presets: s.all_presets(), defaults: Sound::default(), autostart: app.autolaunch().is_enabled().unwrap_or(false), version: app.package_info().version.to_string(), files: s.files.list(), update: s.update.lock().view.clone() }
 }
 #[tauri::command] fn set_sound(s: S, sound: Sound) { s.engine.set_sound(sound); }
 #[tauri::command] fn set_devices(s: S, devices: Devices) { s.engine.set_devices(devices); }
@@ -63,6 +64,9 @@ fn boot(app: AppHandle, s: S, frames: Pipe<Tick>) -> Boot {
 #[tauri::command] fn check(s: S) -> Check { s.engine.check() }
 #[tauri::command] fn forget_voice(s: S) { s.engine.forget_voice(); }
 #[tauri::command] fn reconnect(s: S) { s.engine.restart(); }
+
+#[tauri::command] fn update_check(app: AppHandle) { tauri::async_runtime::spawn(update::check(app, true)); }
+#[tauri::command] fn update_install(app: AppHandle) { tauri::async_runtime::spawn(update::install(app)); }
 
 #[tauri::command] fn files_add(s: S, paths: Vec<PathBuf>) -> Option<String> { s.files.add(paths) }
 #[tauri::command] fn file_choose(s: S, id: String) { s.files.choose(&id); }
@@ -185,6 +189,9 @@ fn sync_tray(app: &AppHandle) {
     let _ = app.emit("live", s.live());
 }
 
+/// Every way out ends here, so a recording is always closed properly.
+fn finish(app: &AppHandle) { if let Some(s) = app.try_state::<App>() { let _ = s.engine.board().stop_file(); s.store.lock().write(&s.saved()); } }
+
 fn show(app: &AppHandle) { if let Some(w) = app.get_webview_window("main") { let _ = w.show(); let _ = w.unminimize(); let _ = w.set_focus(); } }
 
 /// Makes the Windows title bar the same color as the app, so the window reads as one surface.
@@ -207,6 +214,7 @@ fn main() {
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, Some(vec!["--hidden"])))
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(move |app| {
             let dir = std::env::var_os("HUSH_DATA").map(PathBuf::from).unwrap_or(app.path().app_config_dir()?);
             std::fs::create_dir_all(&dir)?;
@@ -217,7 +225,7 @@ fn main() {
             engine.set_on(saved.on);
             let ready = if driver::installed() { driver::State::Ready } else { driver::State::Missing };
             let work = if own { dir.join("work") } else { app.path().app_cache_dir()?.join("work") };
-            app.manage(App { files: Files::start(work, engine.ears()), sounds: Mutex::new(saved.sounds.clone()), dir: dir.clone(), talk_button: false.into(), decks: 0.into(), engine, prefs: Mutex::new(saved.prefs.clone()), presets: Mutex::new(saved.presets), store: Mutex::new(store), pipe: Default::default(), driver: Mutex::new(ready), driver_error: Default::default(), tray: Default::default() });
+            app.manage(App { files: Files::start(work, engine.ears()), sounds: Mutex::new(saved.sounds.clone()), dir: dir.clone(), talk_button: false.into(), decks: 0.into(), engine, prefs: Mutex::new(saved.prefs.clone()), presets: Mutex::new(saved.presets), store: Mutex::new(store), pipe: Default::default(), driver: Mutex::new(ready), driver_error: Default::default(), tray: Default::default(), menu: Default::default(), update: Default::default() });
             let h = app.handle().clone();
             if let Err(e) = keys::bind(&h, &saved.prefs, &saved.sounds) { log::warn!("{e}"); }
             h.state::<App>().apply_prefs(&saved.prefs);
@@ -230,13 +238,14 @@ fn main() {
             let mute = CheckMenuItem::with_id(app, "mute", "Mute", true, false, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&open, &PredefinedMenuItem::separator(app)?, &on, &mute, &PredefinedMenuItem::separator(app)?, &quit])?;
-            *h.state::<App>().tray.lock() = Some((on, mute));
+            *h.state::<App>().tray.lock() = Some((on, mute)); *h.state::<App>().menu.lock() = Some(menu.clone());
             TrayIconBuilder::with_id("hush").icon(Image::from_bytes(include_bytes!("../icons/tray.png"))?).menu(&menu).show_menu_on_left_click(false)
                 .on_menu_event(|app, e| { let s = app.state::<App>(); match e.id().as_ref() {
-                    "open" => show(app), "on" => { s.engine.set_on(!s.engine.is_on()); sync_tray(app); } "mute" => { s.set_mute(!s.engine.is_muted()); sync_tray(app); }
+                    "open" => show(app), "update" => { show(app); let _ = app.emit("updates", ()); } "on" => { s.engine.set_on(!s.engine.is_on()); sync_tray(app); } "mute" => { s.set_mute(!s.engine.is_muted()); sync_tray(app); }
                     "quit" => app.exit(0), _ => {} } })
                 .on_tray_icon_event(|t, e| if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = e { show(t.app_handle()) })
                 .build(app)?;
+            if !own { tauri::async_runtime::spawn(update::watch(h.clone())); }
             sync_tray(&h);
             paint_frame(&h, &saved.prefs.theme);
             if !(hidden && saved.prefs.start_hidden) { show(&h); }
@@ -274,11 +283,10 @@ fn main() {
                 _ => {}
             }
         })
-        .invoke_handler(tauri::generate_handler![boot, files_add, file_choose, file_remove, file_sound, file_tune, file_play, file_seek, file_original, file_wave, file_save, files_save, set_sound, set_devices, set_on, set_mute, listen, set_original, record, stop_record, export_take, start_check, cancel_check, check, forget_voice, reconnect, save_preset, delete_preset, set_prefs, add_sounds, set_sound_clip, remove_sound, act, open_recordings, add_stream_deck, set_autostart, install_driver, open_windows])
+        .invoke_handler(tauri::generate_handler![boot, files_add, file_choose, file_remove, file_sound, file_tune, file_play, file_seek, file_original, file_wave, file_save, files_save, set_sound, set_devices, set_on, set_mute, listen, set_original, record, stop_record, export_take, start_check, cancel_check, check, forget_voice, reconnect, save_preset, delete_preset, set_prefs, add_sounds, set_sound_clip, remove_sound, act, open_recordings, add_stream_deck, set_autostart, install_driver, open_windows, update_check, update_install])
         .build(tauri::generate_context!())
         .expect("Hush could not start")
-        // Every way out ends here, so a recording is always closed properly.
-        .run(|app, e| if let tauri::RunEvent::Exit = e && let Some(s) = app.try_state::<App>() { let _ = s.engine.board().stop_file(); s.store.lock().write(&s.saved()); });
+        .run(|app, e| if let tauri::RunEvent::Exit = e { finish(app); });
 }
 
 /// Keeps the Hush microphone connected whenever it is the chosen output.

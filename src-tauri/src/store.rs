@@ -11,11 +11,13 @@ pub struct Prefs {
     /// "open", "talk" (push to talk) or "mute" (push to mute). The key for it is watched, never taken from the game.
     pub talk: String, pub talk_key: String, pub talk_release: f32,
     pub cues: bool, pub remind: bool, pub hear_sounds: bool, pub sound_volume: f32,
+    /// Whether Hush looks for a newer version by itself.
+    pub updates: bool,
 }
 impl Default for Prefs {
     fn default() -> Self { Self { theme: "system".into(), close_to_tray: true, start_hidden: true, preset: "studio".into(), tray_hint: false, welcomed: false,
         mute_key: String::new(), toggle_key: String::new(), voice_key: String::new(), record_key: String::new(), replay_key: String::new(), stop_key: String::new(),
-        talk: "open".into(), talk_key: String::new(), talk_release: 200.0, cues: false, remind: false, hear_sounds: true, sound_volume: 0.0 } }
+        talk: "open".into(), talk_key: String::new(), talk_release: 200.0, cues: false, remind: false, hear_sounds: true, sound_volume: 0.0, updates: true } }
 }
 /// One soundboard sound. Its file is a copy inside Hush's own folder, so moving the original breaks nothing.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]

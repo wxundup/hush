@@ -1,6 +1,6 @@
 <script lang="ts" module>
   const files = import.meta.glob(
-    '/node_modules/@phosphor-icons/core/assets/regular/{waveform,pause,user-sound,truck,arrows-vertical,megaphone-simple,arrows-in-line-vertical,arrow-line-up,sun-dim,microphone,microphone-slash,headphones,speaker-high,magnifying-glass,x,arrow-counter-clockwise,floppy-disk,trash,record,stop,play,export,warning,check,fan,house-line,plug,wind,wave-square,equals,magic-wand,scissors,sliders-horizontal,mask-happy,music-notes,radio,plus,folder-open,clock-counter-clockwise}.svg',
+    '/node_modules/@phosphor-icons/core/assets/regular/{waveform,pause,user-sound,truck,arrows-vertical,megaphone-simple,arrows-in-line-vertical,arrow-line-up,sun-dim,microphone,microphone-slash,headphones,speaker-high,magnifying-glass,x,arrow-counter-clockwise,floppy-disk,trash,record,stop,play,export,warning,check,fan,house-line,plug,wind,wave-square,equals,magic-wand,scissors,sliders-horizontal,mask-happy,music-notes,radio,plus,folder-open,arrow-circle-up,clock-counter-clockwise}.svg',
     { query: '?raw', import: 'default', eager: true },
   ) as Record<string, string>;
   const icons = Object.fromEntries(Object.entries(files).map(([k, v]) => [k.split('/').pop()!.replace('.svg', ''), v]));

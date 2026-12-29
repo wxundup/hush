@@ -1,7 +1,8 @@
 import { Channel, invoke } from '@tauri-apps/api/core';
 import { listen as on } from '@tauri-apps/api/event';
-import type { Boot, Check, Clip, Devices, FileInfo, Frame, Live, Prefs, Preset, Sound } from './types';
+import type { Boot, Check, Clip, Devices, FileInfo, Frame, Live, Prefs, Preset, Sound, Update } from './types';
 
+import { tick } from 'svelte';
 import { byId } from './schema';
 
 export const TRACE = 240;
@@ -13,7 +14,7 @@ class Hush {
   /** The live mic's settings, and each file's own. Every control works on `sound`, which is whichever you are looking at. */
   mic = $state<Sound>({ strength: 1 }); files = $state<FileInfo[]>([]); file = $state(''); private takes = $state<Record<string, { sound: Sound; preset: string; tunes: number }>>({}); defaults: Sound = { strength: 1 };
   chosen = $state<Devices>({} as Devices); prefs = $state<Prefs>({} as Prefs); presets = $state<Preset[]>([]);
-  live = $state<Live>({} as Live); autostart = $state(false); version = '';
+  live = $state<Live>({} as Live); autostart = $state(false); version = ''; update = $state<Update>({ state: '', version: '', notes: '', progress: 0, error: null });
   frame = $state.raw<Frame | null>(null);
   check = $state<Check>({ phase: 'idle' });
   page = $state<'sound' | 'files' | 'board' | 'devices' | 'settings'>('sound');
@@ -42,7 +43,7 @@ class Hush {
     pipe.onmessage = (f) => this.receive(f);
     try {
       const b = await invoke<Boot>('boot', { frames: pipe });
-      this.live = b.live; this.mic = b.live.sound; this.gotFiles(b.files); this.chosen = b.chosen; this.prefs = b.prefs; this.presets = b.presets; this.defaults = b.defaults; this.autostart = b.autostart; this.version = b.version;
+      this.live = b.live; this.mic = b.live.sound; this.gotFiles(b.files); this.chosen = b.chosen; this.prefs = b.prefs; this.presets = b.presets; this.defaults = b.defaults; this.autostart = b.autostart; this.version = b.version; this.update = b.update;
       if (b.prefs.welcomed) this.selected = 'noise';
       this.theme(); this.ready = true;
     } catch (e) { this.failed = String(e); }
@@ -55,6 +56,8 @@ class Hush {
     on<string>('say', (e) => this.say(e.payload));
     // A shortcut or Stream Deck button changed the sound.
     on<[Sound, Prefs]>('changed', (e) => { this.remember(true, ''); [this.mic, this.prefs] = e.payload; });
+    on<Update>('update', (e) => (this.update = e.payload));
+    on('updates', () => this.showUpdates());
     on<FileInfo[]>('files', (e) => this.gotFiles(e.payload));
   }
   private receive(f: Frame) {
@@ -127,6 +130,8 @@ class Hush {
   async playFile(on: boolean) { try { await invoke('file_play', { on }); } catch (e) { this.say(String(e)); } }
 
   open(id: string, spot = '') { if (this.page !== 'files') this.page = 'sound'; this.selected = id; this.spot = spot; }
+
+  async showUpdates() { this.page = 'settings'; await tick(); document.getElementById('updates')?.scrollIntoView({ block: 'start' }); }
 
   startCheck() {
     this.page = 'sound'; this.open('check'); invoke('start_check'); this.check = { phase: 'quiet', progress: 0 };

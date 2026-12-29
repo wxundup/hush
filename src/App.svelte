@@ -16,6 +16,7 @@
     <h1>Hush</h1>
     <nav aria-label="Pages">{#each pages as [id, name] (id)}<button type="button" aria-current={hush.page === id ? 'page' : undefined} onclick={() => (hush.page = id)}>{name}</button>{/each}</nav>
     {#if hush.frame?.mutedTalk}<span class="live" role="status">You are muted</span>{:else if hush.frame?.file != null}<button class="btn rec" type="button" onclick={() => hush.act('record')}><Icon name="stop" size={18} />Recording {clock(hush.frame.file)}</button>{/if}
+    {#if hush.update.version}<button class="btn" type="button" onclick={() => hush.showUpdates()}><Icon name="arrow-circle-up" size={18} />{hush.update.state === 'loading' ? `Updating ${Math.round(hush.update.progress * 100)}%` : 'Update'}</button>{/if}
     <button class={['btn mute', { muted: hush.live.mute }]} type="button" aria-pressed={hush.live.mute} onclick={() => hush.setMute(!hush.live.mute)}><Icon name={hush.live.mute ? 'microphone-slash' : 'microphone'} size={18} />{hush.live.mute ? 'Muted' : 'Mute'}</button>
     {#if hush.page !== 'files'}<span class="master"><span>{hush.live.on ? 'Cleaning on' : 'Cleaning off'}</span><Switch big on={hush.live.on} label="Clean my mic" change={(v) => hush.setOn(v)} /></span>{/if}
   </header>

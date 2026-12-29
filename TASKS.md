@@ -17,5 +17,7 @@ Asked for, and where it stands.
 - [x] More voice features people want: sing in tune, effects, soundboard, recording, last 30 seconds, push to talk, push to mute, muted warning, more shortcuts
 - [x] Stream Deck buttons for every shortcut, plus presets, sounds and push to talk
 - [x] Clean recordings: add audio or video files, cleaned on this PC, every setting adjustable while they play, saved as WAV, MP3 or M4A
+- [x] Updates from inside Hush, signed, and one command to release them
+- [x] A setup to hand to other people
 - [ ] Stream Deck plugin tried in the real Stream Deck app (needs a click on Add to Stream Deck)
 - [ ] Own USB product id and code signing before a public release

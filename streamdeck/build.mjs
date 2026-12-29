@@ -26,7 +26,7 @@ const actions = [
 ];
 list('category', 'waveform');
 fs.copyFileSync('../src-tauri/icons/128x128@2x.png', `${img}/plugin.png`); fs.copyFileSync('../src-tauri/icons/icon.png', `${img}/plugin@2x.png`);
-const version = JSON.parse(fs.readFileSync('../src-tauri/tauri.conf.json', 'utf8')).version;
+const version = fs.readFileSync('../src-tauri/Cargo.toml', 'utf8').match(/^version = "(.+)"/m)[1];
 fs.writeFileSync(`${dir}/manifest.json`, JSON.stringify({
   $schema: 'https://schemas.elgato.com/streamdeck/plugins/manifest.json', UUID: 'app.hush.mic', Name: 'Hush', Version: `${version}.0`, Author: 'Hush', Description: 'Mute, push to talk, voices, presets and sounds from Hush.',
   Icon: 'img/plugin', Category: 'Hush', CategoryIcon: 'img/category', CodePath: 'plugin.js', SDKVersion: 3, Software: { MinimumVersion: '7.1' }, Nodejs: { Version: '24' }, OS: [{ Platform: 'windows', MinimumVersion: '10' }], Actions: actions,

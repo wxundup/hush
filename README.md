@@ -18,9 +18,15 @@ Hush cleans up voices on Windows. It cleans your microphone live, so Discord, ga
 
 ## Install
 
-Download the installer from the [latest release](https://github.com/wxundup/hush/releases/latest) and run it. You need 64-bit Windows 11.
+**[Download Hush](https://github.com/wxundup/hush/releases/latest/download/Hush-Setup.exe)** and run it. You need 64-bit Windows 11. The link always gives the newest version.
 
-The installer is not code signed, so Windows SmartScreen warns about it. Choose **More info**, then **Run anyway**. Each release lists the installer's SHA-256, so you can check that your download is the same file. You can also [build it yourself](#build).
+The installer is not code signed, so Windows SmartScreen warns about it. Choose **More info**, then **Run anyway**. Each [release](https://github.com/wxundup/hush/releases) lists the installer's SHA-256, so you can check that your download is the same file. You can also [build it yourself](#build).
+
+## Updates
+
+Hush asks GitHub for the newest version when it starts and every six hours. When there is one, an **Update** button appears at the top. Press it, read what is new, and choose **Update and restart**. Your mic pauses for a few seconds, and your settings stay.
+
+Hush only installs updates signed with its own key. To stop it from looking, switch off **Look for updates by itself** in **Settings**. Version 0.1.0 has no updates, so install 0.2.0 over it once.
 
 ## Clean a recording
 
@@ -67,6 +73,16 @@ cargo run --release -p hush-engine --bin hush-render -- out-folder studio voice.
 The first cleans a file the way the Files page does. The second runs a preset over WAV files the way the live mic does.
 
 To run a test copy next to the real one, set `HUSH_DATA` to a folder. Give it a microphone in that folder's `settings.json` first, or it opens the default one.
+
+## Release a new version
+
+1. Raise `version` in `src-tauri/Cargo.toml`, and add a section for it at the top of `CHANGELOG.md`.
+2. Run `npm run release`. It builds and signs the installer in `target/release/release/`. Try it.
+3. Commit, then run `npm run release -- --publish`. It builds again, pushes, and creates the GitHub release. Every installed Hush offers it within six hours.
+
+The signing key is `~/.tauri/hush.key`, or the file named in `HUSH_KEY`. It is not in this repository. Keep a copy somewhere safe: installed copies of Hush accept updates from this key only.
+
+After adding or updating packages, refresh the license texts with `python scripts/licenses.py`, which explains itself at the top.
 
 ## How it works
 
