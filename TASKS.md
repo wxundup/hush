@@ -19,5 +19,17 @@ Asked for, and where it stands.
 - [x] Clean recordings: add audio or video files, cleaned on this PC, every setting adjustable while they play, saved as WAV, MP3 or M4A
 - [x] Updates from inside Hush, signed, and one command to release them
 - [x] A setup to hand to other people
+- [x] Camera: make a 480p, 720p or 1080p webcam look like a DSLR, with presets and every step adjustable
+- [x] Camera: read the model and specs from the camera when it is plugged in
+- [x] Camera: control the hardware, find its real best mode, keep full speed in dim light (Logitech C920: 15 to 30 fps)
+- [x] Camera: higher refresh rate. Unlisted rates are impossible with Windows' own driver, so Hush makes 60 from 30
+- [x] Hush Camera for OBS, Discord and calls, with cover, shortcuts and Stream Deck buttons
+- [ ] Camera on a weaker graphics card, and on more webcams than the C920
 - [ ] Stream Deck plugin tried in the real Stream Deck app (needs a click on Add to Stream Deck)
 - [ ] Own USB product id and code signing before a public release
+
+## Asked on 2026-12-30
+- [x] SDK: Python library, overlays, real-time AI on the camera, control of Hush (`sdk/`), tried with a pretend webcam and three examples
+- [x] The 60 fps smoothing setting may not work: it works when the other app asks for 60. The preview now shows it, and the setting says what the other app asked for
+- [x] Is there a good open source 4K upscaler: SPAN (2xLiveActionV1, Apache-2.0) looks best but takes 67 ms for 1080p to 4K on an RTX 5070 Ti, 14 ms for a 640x640 face
+- [ ] Build it? 4K output from Hush Camera, SPAN on the face, the present upscaler for the rest (waits for a yes)

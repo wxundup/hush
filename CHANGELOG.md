@@ -2,6 +2,16 @@
 
 `npm run release` takes the notes for a release, and for the update window inside Hush, from the first section. Keep one line per point.
 
+## 0.3.0
+
+- New Camera page: Hush cleans up your webcam and hands it to OBS, Discord and calls as Hush Camera.
+- It removes grain, sharpens, fixes light and colors, blurs the room by distance like a fast lens, and adds color styles.
+- It reads what your webcam can do, tests its real speed, and keeps it at full speed in dim light.
+- 60 pictures a second from a 30 fps webcam, and a line that says whether the other app asked for them.
+- Automatic framing, and a cover that switches the real camera off.
+- New shortcuts and Stream Deck buttons for the camera.
+- Python scripts can see your camera live, draw on it, change it with AI, and control Hush. It is off until you allow it in Settings.
+
 ## 0.2.0
 
 - Hush now updates itself. It tells you when a new version is ready, and installs it when you say so.

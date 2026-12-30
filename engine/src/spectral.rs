@@ -16,7 +16,7 @@ static BEST: &[u8] = include_bytes!("../models/dpdfnet8_48khz_hr.onnx");
 static LIGHT: &[u8] = include_bytes!("../models/dpdfnet2_48khz_hr.onnx");
 
 /// One shared ONNX runtime for the whole process, with its usage reporting switched off.
-fn runtime() -> Result<&'static ort::environment::Environment> {
+pub fn runtime() -> Result<&'static ort::environment::Environment> {
     static ENV: OnceLock<std::result::Result<ort::environment::Environment, String>> = OnceLock::new();
     ENV.get_or_init(|| ort::init().with_name("hush").with_telemetry(false).build().map_err(|e| e.to_string())).as_ref().map_err(|e| anyhow!("{e}"))
 }

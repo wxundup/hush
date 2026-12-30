@@ -4,3 +4,7 @@ dist/
 src-tauri/gen/
 src-tauri/runtime/
 *.key
+__pycache__/
+*.egg-info/
+sdk/python/examples/*.onnx
+sdk/python/build/

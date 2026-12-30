@@ -2,9 +2,9 @@
   "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
   "UUID": "app.hush.mic",
   "Name": "Hush",
-  "Version": "0.2.0.0",
+  "Version": "0.3.0.0",
   "Author": "Hush",
-  "Description": "Mute, push to talk, voices, presets and sounds from Hush.",
+  "Description": "Mute, push to talk, voices, presets, sounds and your camera from Hush.",
   "Icon": "img/plugin",
   "Category": "Hush",
   "CategoryIcon": "img/category",
@@ -243,6 +243,111 @@
           "FontSize": 11
         }
       ]
+    },
+    {
+      "UUID": "app.hush.mic.cover",
+      "Name": "Cover my camera",
+      "Tooltip": "Switches the real camera off and shows a dark card",
+      "Icon": "img/cover-list",
+      "Controllers": [
+        "Keypad"
+      ],
+      "DisableAutomaticStates": true,
+      "States": [
+        {
+          "Image": "img/cover-0",
+          "Name": "Camera on",
+          "TitleAlignment": "middle",
+          "ShowTitle": true,
+          "FontSize": 11
+        },
+        {
+          "Image": "img/cover-1",
+          "Name": "Covered",
+          "TitleAlignment": "middle",
+          "ShowTitle": true,
+          "FontSize": 11
+        }
+      ]
+    },
+    {
+      "UUID": "app.hush.mic.look",
+      "Name": "Camera look",
+      "Tooltip": "Switches everything Hush does to your picture on or off",
+      "Icon": "img/look-list",
+      "Controllers": [
+        "Keypad"
+      ],
+      "DisableAutomaticStates": true,
+      "States": [
+        {
+          "Image": "img/look-0",
+          "Name": "Off",
+          "TitleAlignment": "middle",
+          "ShowTitle": true,
+          "FontSize": 11
+        },
+        {
+          "Image": "img/look-1",
+          "Name": "On",
+          "TitleAlignment": "middle",
+          "ShowTitle": true,
+          "FontSize": 11
+        }
+      ]
+    },
+    {
+      "UUID": "app.hush.mic.blur",
+      "Name": "Background blur",
+      "Tooltip": "Switches the background blur on or off",
+      "Icon": "img/blur-list",
+      "Controllers": [
+        "Keypad"
+      ],
+      "DisableAutomaticStates": true,
+      "States": [
+        {
+          "Image": "img/blur-0",
+          "Name": "Off",
+          "TitleAlignment": "middle",
+          "ShowTitle": true,
+          "FontSize": 11
+        },
+        {
+          "Image": "img/blur-1",
+          "Name": "On",
+          "TitleAlignment": "middle",
+          "ShowTitle": true,
+          "FontSize": 11
+        }
+      ]
+    },
+    {
+      "UUID": "app.hush.mic.lookpreset",
+      "Name": "Camera preset",
+      "Tooltip": "Switches to a camera preset",
+      "Icon": "img/lookpreset-list",
+      "Controllers": [
+        "Keypad"
+      ],
+      "DisableAutomaticStates": true,
+      "States": [
+        {
+          "Image": "img/lookpreset-0",
+          "Name": "Not in use",
+          "TitleAlignment": "bottom",
+          "ShowTitle": true,
+          "FontSize": 11
+        },
+        {
+          "Image": "img/lookpreset-1",
+          "Name": "In use",
+          "TitleAlignment": "bottom",
+          "ShowTitle": true,
+          "FontSize": 11
+        }
+      ],
+      "PropertyInspectorPath": "ui/pick.html"
     }
   ]
 }

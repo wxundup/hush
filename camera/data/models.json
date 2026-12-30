@@ -1,0 +1,1050 @@
+[
+ {
+  "vid": "046d",
+  "pid": "0825",
+  "name": "Logitech C270",
+  "sensor": null,
+  "megapixels": 0.9,
+  "aperture": null,
+  "fov": 55,
+  "focus": "fixed",
+  "best": [
+   1280,
+   720,
+   30
+  ],
+  "fastest": [
+   1280,
+   720,
+   30
+  ],
+  "usb": null,
+  "note": null,
+  "sources": [
+   "https://linux-hardware.org/?id=usb:046d-0825",
+   "http://www.linux-usb.org/usb.ids",
+   "https://www.logitech.com/en-us/shop/p/c270-hd-webcam"
+  ]
+ },
+ {
+  "vid": "046d",
+  "pid": "081b",
+  "name": "Logitech C310",
+  "sensor": null,
+  "megapixels": 1.2,
+  "aperture": null,
+  "fov": 60,
+  "focus": "fixed",
+  "best": [
+   1280,
+   720,
+   30
+  ],
+  "fastest": [
+   1280,
+   720,
+   30
+  ],
+  "usb": null,
+  "note": null,
+  "sources": [
+   "https://linux-hardware.org/?id=usb:046d-081b",
+   "http://www.linux-usb.org/usb.ids",
+   "https://www.logitech.com/en-us/shop/p/c310-hd-webcam"
+  ]
+ },
+ {
+  "vid": "046d",
+  "pid": "08e3",
+  "name": "Logitech C505",
+  "sensor": null,
+  "megapixels": 1.2,
+  "aperture": null,
+  "fov": 60,
+  "focus": "fixed",
+  "best": [
+   1280,
+   720,
+   30
+  ],
+  "fastest": [
+   1280,
+   720,
+   30
+  ],
+  "usb": null,
+  "note": null,
+  "sources": [
+   "https://linux-hardware.org/?id=usb:046d-08e3",
+   "https://www.logitech.com/en-us/shop/p/c505-hd-webcam"
+  ]
+ },
+ {
+  "vid": "046d",
+  "pid": "082c",
+  "name": "Logitech C615",
+  "sensor": null,
+  "megapixels": null,
+  "aperture": null,
+  "fov": 78,
+  "focus": "auto",
+  "best": [
+   1920,
+   1080,
+   30
+  ],
+  "fastest": [
+   1920,
+   1080,
+   30
+  ],
+  "usb": null,
+  "note": null,
+  "sources": [
+   "https://linux-hardware.org/?id=usb:046d-082c",
+   "http://www.linux-usb.org/usb.ids",
+   "https://www.logitech.com/en-us/shop/p/c615-webcam"
+  ]
+ },
+ {
+  "vid": "046d",
+  "pid": "085c",
+  "name": "Logitech C922 Pro Stream",
+  "sensor": null,
+  "megapixels": 3,
+  "aperture": null,
+  "fov": 78,
+  "focus": "auto",
+  "best": [
+   1920,
+   1080,
+   30
+  ],
+  "fastest": [
+   1280,
+   720,
+   60
+  ],
+  "usb": "2.0",
+  "note": "60 fps is only available at 720p; 1080p is limited to 30 fps.",
+  "sources": [
+   "https://linux-hardware.org/?id=usb:046d-085c",
+   "http://www.linux-usb.org/usb.ids",
+   "https://www.logitech.com/en-us/shop/p/c922-pro-stream-webcam",
+   "https://support.logi.com/hc/en-us/articles/360023462473-C922-Pro-Stream-Webcam-Technical-Specifications"
+  ]
+ },
+ {
+  "vid": "046d",
+  "pid": "085b",
+  "name": "Logitech C925e",
+  "sensor": null,
+  "megapixels": 3,
+  "aperture": null,
+  "fov": 78,
+  "focus": "auto",
+  "best": [
+   1920,
+   1080,
+   30
+  ],
+  "fastest": [
+   1280,
+   720,
+   60
+  ],
+  "usb": null,
+  "note": null,
+  "sources": [
+   "https://linux-hardware.org/?id=usb:046d-085b",
+   "https://www.logitech.com/en-us/business/shop/p/c925e-business-webcam"
+  ]
+ },
+ {
+  "vid": "046d",
+  "pid": "0843",
+  "name": "Logitech C930e",
+  "sensor": null,
+  "megapixels": 3,
+  "aperture": null,
+  "fov": 90,
+  "focus": "auto",
+  "best": [
+   1920,
+   1080,
+   30
+  ],
+  "fastest": [
+   1920,
+   1080,
+   30
+  ],
+  "usb": null,
+  "note": "The 90 degree view is wide for one person, so use its digital zoom to tighten the framing.",
+  "sources": [
+   "https://linux-hardware.org/?id=usb:046d-0843",
+   "http://www.linux-usb.org/usb.ids",
+   "https://www.logitech.com/en-us/business/shop/p/c930e-business-webcam"
+  ]
+ },
+ {
+  "vid": "046d",
+  "pid": "094c",
+  "name": "Logitech Brio 100",
+  "sensor": null,
+  "megapixels": 2,
+  "aperture": null,
+  "fov": 58,
+  "focus": "fixed",
+  "best": [
+   1920,
+   1080,
+   30
+  ],
+  "fastest": [
+   1920,
+   1080,
+   30
+  ],
+  "usb": null,
+  "note": null,
+  "sources": [
+   "https://linux-hardware.org/?id=usb:046d-094c",
+   "https://www.logitech.com/en-us/shop/p/brio-100-webcam"
+  ]
+ },
+ {
+  "vid": "046d",
+  "pid": "0942",
+  "name": "Logitech Brio 300",
+  "sensor": null,
+  "megapixels": 2,
+  "aperture": null,
+  "fov": 70,
+  "focus": "fixed",
+  "best": [
+   1920,
+   1080,
+   30
+  ],
+  "fastest": [
+   1920,
+   1080,
+   30
+  ],
+  "usb": null,
+  "note": null,
+  "sources": [
+   "https://linux-hardware.org/?id=usb:046d-0942",
+   "https://www.logitech.com/en-us/shop/p/brio-300-webcam"
+  ]
+ },
+ {
+  "vid": "046d",
+  "pid": "0943",
+  "name": "Logitech Brio 500",
+  "sensor": null,
+  "megapixels": 4,
+  "aperture": null,
+  "fov": 90,
+  "focus": "auto",
+  "best": [
+   1920,
+   1080,
+   30
+  ],
+  "fastest": [
+   1280,
+   720,
+   60
+  ],
+  "usb": null,
+  "note": "60 fps is only available at 720p, and the field of view can be narrowed from 90 to 78 or 65 degrees.",
+  "sources": [
+   "https://linux-hardware.org/?id=usb:046d-0943",
+   "https://www.logitech.com/en-us/shop/p/brio-500-webcam"
+  ]
+ },
+ {
+  "vid": "046d",
+  "pid": "0893",
+  "name": "Logitech StreamCam",
+  "sensor": null,
+  "megapixels": null,
+  "aperture": 2.0,
+  "fov": 78,
+  "focus": "auto",
+  "best": [
+   1920,
+   1080,
+   60
+  ],
+  "fastest": [
+   1920,
+   1080,
+   60
+  ],
+  "usb": "3.0",
+  "note": "1080p at 60 fps is delivered in MJPEG, so the app must request the MJPEG format.",
+  "sources": [
+   "https://linux-hardware.org/?id=usb:046d-0893",
+   "http://www.linux-usb.org/usb.ids",
+   "https://www.logitech.com/en-us/shop/p/streamcam"
+  ]
+ },
+ {
+  "vid": "046d",
+  "pid": "0944",
+  "name": "Logitech MX Brio",
+  "sensor": null,
+  "megapixels": 8.5,
+  "aperture": null,
+  "fov": 90,
+  "focus": "auto",
+  "best": [
+   3840,
+   2160,
+   30
+  ],
+  "fastest": [
+   1920,
+   1080,
+   60
+  ],
+  "usb": "3.0",
+  "note": "60 fps is only available at 1080p; 4K is limited to 30 fps.",
+  "sources": [
+   "https://linux-hardware.org/?id=usb:046d-0944",
+   "https://www.logitech.com/en-us/shop/p/mx-brio-4k-webcam"
+  ]
+ },
+ {
+  "vid": "046d",
+  "pid": "082d",
+  "name": "Logitech C920 / C920s HD Pro",
+  "sensor": null,
+  "megapixels": null,
+  "aperture": null,
+  "fov": 78,
+  "focus": "auto",
+  "best": [
+   1920,
+   1080,
+   30
+  ],
+  "fastest": [
+   1920,
+   1080,
+   30
+  ],
+  "usb": "2.0",
+  "note": null,
+  "sources": [
+   "https://linux-hardware.org/?id=usb:046d-082d",
+   "http://www.linux-usb.org/usb.ids",
+   "https://support.logi.com/hc/en-us/articles/360023307294-C920-Technical-Specifications",
+   "https://support.logi.com/hc/en-us/articles/360023303514-C920s-HD-Pro-Webcam-Technical-Specifications",
+   "https://www.logitech.com/en-us/shop/p/c920s-pro-hd-webcam"
+  ]
+ },
+ {
+  "vid": "046d",
+  "pid": "0892",
+  "name": "Logitech C920 HD Pro",
+  "sensor": null,
+  "megapixels": null,
+  "aperture": null,
+  "fov": 78,
+  "focus": "auto",
+  "best": [
+   1920,
+   1080,
+   30
+  ],
+  "fastest": [
+   1920,
+   1080,
+   30
+  ],
+  "usb": "2.0",
+  "note": null,
+  "sources": [
+   "https://linux-hardware.org/?id=usb:046d-0892",
+   "http://www.linux-usb.org/usb.ids",
+   "https://support.logi.com/hc/en-us/articles/360023307294-C920-Technical-Specifications"
+  ]
+ },
+ {
+  "vid": "046d",
+  "pid": "08e5",
+  "name": "Logitech C920 PRO HD",
+  "sensor": null,
+  "megapixels": null,
+  "aperture": null,
+  "fov": 78,
+  "focus": "auto",
+  "best": [
+   1920,
+   1080,
+   30
+  ],
+  "fastest": [
+   1920,
+   1080,
+   30
+  ],
+  "usb": "2.0",
+  "note": null,
+  "sources": [
+   "https://linux-hardware.org/?id=usb:046d-08e5",
+   "http://www.linux-usb.org/usb.ids",
+   "https://support.logi.com/hc/en-us/articles/360023307294-C920-Technical-Specifications"
+  ]
+ },
+ {
+  "vid": "046d",
+  "pid": "085e",
+  "name": "Logitech Brio 4K",
+  "sensor": null,
+  "megapixels": 13,
+  "aperture": null,
+  "fov": 90,
+  "focus": "auto",
+  "best": [
+   3840,
+   2160,
+   30
+  ],
+  "fastest": [
+   1280,
+   720,
+   90
+  ],
+  "usb": "3.0",
+  "note": "4K needs a USB 3.0 port, and 90 fps is only available at 720p in apps that support it.",
+  "sources": [
+   "https://linux-hardware.org/?id=usb:046d-085e",
+   "http://www.linux-usb.org/usb.ids",
+   "https://www.logitech.com/en-us/shop/p/brio-4k",
+   "https://support.logi.com/hc/en-us/articles/360023462913-BRIO-4K-Pro-Webcam-Technical-Specifications",
+   "https://support.logi.com/hc/en-us/articles/360023363813",
+   "https://hub.sync.logitech.com/brio/post/brio-brio-4k-specifications-BJKhhCqWmecRhPD"
+  ]
+ },
+ {
+  "vid": "1532",
+  "pid": "0e03",
+  "name": "Razer Kiyo",
+  "sensor": null,
+  "megapixels": null,
+  "aperture": null,
+  "fov": 81.6,
+  "focus": "auto",
+  "best": [
+   1920,
+   1080,
+   30
+  ],
+  "fastest": [
+   1280,
+   720,
+   60
+  ],
+  "usb": null,
+  "note": "60 fps is only available at 720p, and the built-in ring light helps in dim rooms.",
+  "sources": [
+   "https://linux-hardware.org/?id=usb:1532-0e03",
+   "http://www.linux-usb.org/usb.ids",
+   "https://www.razer.com/streaming-cameras/razer-kiyo",
+   "https://www.tomsguide.com/computing/peripherals/razer-kiyo-review"
+  ]
+ },
+ {
+  "vid": "1532",
+  "pid": "0e05",
+  "name": "Razer Kiyo Pro",
+  "sensor": "1/2.8 inch",
+  "megapixels": 2.1,
+  "aperture": null,
+  "fov": 103,
+  "focus": "auto",
+  "best": [
+   1920,
+   1080,
+   60
+  ],
+  "fastest": [
+   1920,
+   1080,
+   60
+  ],
+  "usb": "3.0",
+  "note": "Use a USB 3.0 port, because USB 2.0 offers fewer video modes, and the wide 103 degree view can be narrowed to 90 or 80.",
+  "sources": [
+   "https://linux-hardware.org/?id=usb:1532-0e05",
+   "https://www.razer.com/au-en/streaming-cameras/razer-kiyo-pro",
+   "https://www.tomshardware.com/reviews/razer-kiyo-pro-webcam-review-a-new-hardcore-standard"
+  ]
+ },
+ {
+  "vid": "1532",
+  "pid": "0e06",
+  "name": "Razer Kiyo X",
+  "sensor": null,
+  "megapixels": 2.1,
+  "aperture": null,
+  "fov": 82,
+  "focus": "auto",
+  "best": [
+   1920,
+   1080,
+   30
+  ],
+  "fastest": [
+   1280,
+   720,
+   60
+  ],
+  "usb": "2.0",
+  "note": "60 fps is only available at 720p.",
+  "sources": [
+   "https://linux-hardware.org/?id=usb:1532-0e06",
+   "https://razer.com/gb-en/streaming-cameras/razer-kiyo-x/specs"
+  ]
+ },
+ {
+  "vid": "1532",
+  "pid": "0e08",
+  "name": "Razer Kiyo Pro Ultra",
+  "sensor": "1/1.2 inch",
+  "megapixels": 8.3,
+  "aperture": 1.7,
+  "fov": 82,
+  "focus": "auto",
+  "best": [
+   3840,
+   2160,
+   30
+  ],
+  "fastest": [
+   1920,
+   1080,
+   60
+  ],
+  "usb": "3.0",
+  "note": "4K is limited to 30 fps, so drop to 1080p for 60 fps.",
+  "sources": [
+   "https://linux-hardware.org/?id=usb:1532-0e08",
+   "https://razer.com/ap-en/streaming-cameras/razer-kiyo-pro-ultra",
+   "https://reviewed.com/gaming/content/razer-kiyo-pro-ultra-review"
+  ]
+ },
+ {
+  "vid": "0fd9",
+  "pid": "0078",
+  "name": "Elgato Facecam",
+  "sensor": null,
+  "megapixels": null,
+  "aperture": 2.4,
+  "fov": 82,
+  "focus": "fixed",
+  "best": [
+   1920,
+   1080,
+   60
+  ],
+  "fastest": [
+   1920,
+   1080,
+   60
+  ],
+  "usb": "3.0",
+  "note": "The lens is fixed focus, sharp from about 30 to 120 cm.",
+  "sources": [
+   "https://linux-hardware.org/?id=usb:0fd9-0078",
+   "https://help.elgato.com/hc/en-us/articles/4404226510733-Elgato-Facecam-Technical-Specifications",
+   "https://help.elgato.com/hc/en-us/articles/10342848394765-Elgato-Facecam-Pro-Facecam-Comparison"
+  ]
+ },
+ {
+  "vid": "0fd9",
+  "pid": "0093",
+  "name": "Elgato Facecam MK.2",
+  "sensor": "1/2.5 inch",
+  "megapixels": null,
+  "aperture": 2.4,
+  "fov": 84,
+  "focus": "fixed",
+  "best": [
+   1920,
+   1080,
+   60
+  ],
+  "fastest": [
+   1920,
+   1080,
+   60
+  ],
+  "usb": "3.0",
+  "note": "On USB 2.0 it only sends MJPEG, so use a USB 3.0 port for uncompressed video.",
+  "sources": [
+   "https://linux-hardware.org/?id=usb:0fd9-0093",
+   "https://help.elgato.com/hc/en-us/articles/24162700661517-Elgato-Facecam-MK-2-Technical-Specifications",
+   "https://help.elgato.com/hc/en-us/articles/10342848394765-Elgato-Facecam-Pro-Facecam-Comparison"
+  ]
+ },
+ {
+  "vid": "0fd9",
+  "pid": "0094",
+  "name": "Elgato Facecam MK.2",
+  "sensor": "1/2.5 inch",
+  "megapixels": null,
+  "aperture": 2.4,
+  "fov": 84,
+  "focus": "fixed",
+  "best": [
+   1920,
+   1080,
+   60
+  ],
+  "fastest": [
+   1920,
+   1080,
+   60
+  ],
+  "usb": "3.0",
+  "note": "On USB 2.0 it only sends MJPEG, so use a USB 3.0 port for uncompressed video.",
+  "sources": [
+   "https://linux-hardware.org/?id=usb:0fd9-0094",
+   "https://help.elgato.com/hc/en-us/articles/24162700661517-Elgato-Facecam-MK-2-Technical-Specifications",
+   "https://help.elgato.com/hc/en-us/articles/10342848394765-Elgato-Facecam-Pro-Facecam-Comparison"
+  ]
+ },
+ {
+  "vid": "0fd9",
+  "pid": "0079",
+  "name": "Elgato Facecam Pro",
+  "sensor": "1/1.8 inch",
+  "megapixels": null,
+  "aperture": 2.0,
+  "fov": 90,
+  "focus": "auto",
+  "best": [
+   3840,
+   2160,
+   60
+  ],
+  "fastest": [
+   3840,
+   2160,
+   60
+  ],
+  "usb": "3.0",
+  "note": "4K60 needs MJPEG or H.264, because uncompressed video stops at 1080p60.",
+  "sources": [
+   "https://linux-hardware.org/?id=usb:0fd9-0079",
+   "https://help.elgato.com/hc/en-us/articles/10290429808653-Elgato-Facecam-Pro-Technical-Specifications",
+   "https://help.elgato.com/hc/en-us/articles/10342848394765-Elgato-Facecam-Pro-Facecam-Comparison"
+  ]
+ },
+ {
+  "vid": "0fd9",
+  "pid": "0081",
+  "name": "Elgato Facecam Neo",
+  "sensor": "1/2.9 inch",
+  "megapixels": null,
+  "aperture": 2.0,
+  "fov": 77,
+  "focus": "auto",
+  "best": [
+   1920,
+   1080,
+   60
+  ],
+  "fastest": [
+   1920,
+   1080,
+   60
+  ],
+  "usb": "2.0",
+  "note": "1080p60 is delivered in MJPEG, so the app must request the MJPEG format.",
+  "sources": [
+   "https://linux-hardware.org/?id=usb:0fd9-0081",
+   "https://help.elgato.com/hc/en-us/articles/25631318024973-Elgato-Facecam-Neo-Technical-Specifications",
+   "https://help.elgato.com/hc/en-us/articles/10342848394765-Elgato-Facecam-Pro-Facecam-Comparison"
+  ]
+ },
+ {
+  "vid": "045e",
+  "pid": "0779",
+  "name": "Microsoft LifeCam HD-3000",
+  "sensor": null,
+  "megapixels": null,
+  "aperture": null,
+  "fov": 68.5,
+  "focus": "fixed",
+  "best": [
+   1280,
+   720,
+   30
+  ],
+  "fastest": [
+   1280,
+   720,
+   30
+  ],
+  "usb": "2.0",
+  "note": "The lens is fixed focus, sharp from about 0.3 to 1.5 m.",
+  "sources": [
+   "https://linux-hardware.org/?id=usb:045e-0779",
+   "http://www.linux-usb.org/usb.ids",
+   "https://cdn-reichelt.de/documents/datenblatt/EB00/MS_LC_HD-3000_FB_DS1.pdf"
+  ]
+ },
+ {
+  "vid": "045e",
+  "pid": "0810",
+  "name": "Microsoft LifeCam HD-3000",
+  "sensor": null,
+  "megapixels": null,
+  "aperture": null,
+  "fov": 68.5,
+  "focus": "fixed",
+  "best": [
+   1280,
+   720,
+   30
+  ],
+  "fastest": [
+   1280,
+   720,
+   30
+  ],
+  "usb": "2.0",
+  "note": "The lens is fixed focus, sharp from about 0.3 to 1.5 m.",
+  "sources": [
+   "https://linux-hardware.org/?id=usb:045e-0810",
+   "http://www.linux-usb.org/usb.ids",
+   "https://cdn-reichelt.de/documents/datenblatt/EB00/MS_LC_HD-3000_FB_DS1.pdf"
+  ]
+ },
+ {
+  "vid": "045e",
+  "pid": "0772",
+  "name": "Microsoft LifeCam Studio",
+  "sensor": null,
+  "megapixels": null,
+  "aperture": null,
+  "fov": 75,
+  "focus": "auto",
+  "best": [
+   1920,
+   1080,
+   30
+  ],
+  "fastest": [
+   1920,
+   1080,
+   30
+  ],
+  "usb": "2.0",
+  "note": "The 5 megapixel still photos are interpolated from a 1920x1080 sensor.",
+  "sources": [
+   "https://linux-hardware.org/?id=usb:045e-0772",
+   "http://www.linux-usb.org/usb.ids",
+   "https://www.farnell.com/datasheets/3680339.pdf"
+  ]
+ },
+ {
+  "vid": "045e",
+  "pid": "0811",
+  "name": "Microsoft LifeCam Studio",
+  "sensor": null,
+  "megapixels": null,
+  "aperture": null,
+  "fov": 75,
+  "focus": "auto",
+  "best": [
+   1920,
+   1080,
+   30
+  ],
+  "fastest": [
+   1920,
+   1080,
+   30
+  ],
+  "usb": "2.0",
+  "note": "The 5 megapixel still photos are interpolated from a 1920x1080 sensor.",
+  "sources": [
+   "https://linux-hardware.org/?id=usb:045e-0811",
+   "https://www.farnell.com/datasheets/3680339.pdf"
+  ]
+ },
+ {
+  "vid": "045e",
+  "pid": "0840",
+  "name": "Microsoft Modern Webcam",
+  "sensor": null,
+  "megapixels": null,
+  "aperture": null,
+  "fov": 78,
+  "focus": null,
+  "best": [
+   1920,
+   1080,
+   30
+  ],
+  "fastest": [
+   1920,
+   1080,
+   30
+  ],
+  "usb": null,
+  "note": null,
+  "sources": [
+   "https://linux-hardware.org/?id=usb:045e-0840",
+   "https://www.tomshardware.com/reviews/microsoft-modern-webcam",
+   "https://www.windowscentral.com/microsoft-modern-webcam-review"
+  ]
+ },
+ {
+  "vid": "291a",
+  "pid": "3369",
+  "name": "Anker PowerConf C200",
+  "sensor": "1/2.7 inch",
+  "megapixels": 5,
+  "aperture": null,
+  "fov": 95,
+  "focus": "auto",
+  "best": [
+   2560,
+   1440,
+   30
+  ],
+  "fastest": [
+   2560,
+   1440,
+   30
+  ],
+  "usb": null,
+  "note": "The field of view can be set to 95, 78 or 65 degrees.",
+  "sources": [
+   "https://linux-hardware.org/?id=usb:291a-3369",
+   "https://service.soundcore.com/article-description/A-Brief-Comparison-Among-PowerConf-Webcams",
+   "https://lanoc.org/review/photography/8511-anker-powerconf-c200-webcam?showall=1"
+  ]
+ },
+ {
+  "vid": "291a",
+  "pid": "3361",
+  "name": "Anker PowerConf C300",
+  "sensor": null,
+  "megapixels": null,
+  "aperture": null,
+  "fov": 115,
+  "focus": "auto",
+  "best": [
+   1920,
+   1080,
+   60
+  ],
+  "fastest": [
+   1920,
+   1080,
+   60
+  ],
+  "usb": null,
+  "note": "HDR only works at 30 fps, and the field of view can be narrowed from 115 to 90 or 78 degrees.",
+  "sources": [
+   "https://linux-hardware.org/?id=usb:291a-3361",
+   "https://service.soundcore.com/article-description/A-Brief-Comparison-Among-PowerConf-Webcams",
+   "https://www.tomshardware.com/reviews/anker-powerconf-c300-review"
+  ]
+ },
+ {
+  "vid": "2e1a",
+  "pid": "4c01",
+  "name": "Insta360 Link",
+  "sensor": "1/2 inch",
+  "megapixels": null,
+  "aperture": 1.8,
+  "fov": 79.5,
+  "focus": "auto",
+  "best": [
+   3840,
+   2160,
+   30
+  ],
+  "fastest": [
+   1920,
+   1080,
+   60
+  ],
+  "usb": "2.0",
+  "note": "HDR only works up to 30 fps at 1080p or 720p.",
+  "sources": [
+   "https://linux-hardware.org/?id=usb:2e1a-4c01",
+   "https://www.insta360.com/product/insta360-link",
+   "https://www.insta360.com/hk/specs/link"
+  ]
+ },
+ {
+  "vid": "2e1a",
+  "pid": "4c04",
+  "name": "Insta360 Link 2",
+  "sensor": "1/2 inch",
+  "megapixels": null,
+  "aperture": 1.8,
+  "fov": 79.5,
+  "focus": "auto",
+  "best": [
+   3840,
+   2160,
+   30
+  ],
+  "fastest": [
+   1920,
+   1080,
+   60
+  ],
+  "usb": "2.0",
+  "note": "4K is limited to 30 fps, so drop to 1080p for 60 fps.",
+  "sources": [
+   "https://linux-hardware.org/?id=usb:2e1a-4c04",
+   "https://www.insta360.com/hk/specs/link2"
+  ]
+ },
+ {
+  "vid": "3564",
+  "pid": "fef8",
+  "name": "OBSBOT Tiny 2",
+  "sensor": "1/1.5 inch",
+  "megapixels": 50,
+  "aperture": 1.9,
+  "fov": 85.5,
+  "focus": "auto",
+  "best": [
+   3840,
+   2160,
+   30
+  ],
+  "fastest": [
+   1920,
+   1080,
+   60
+  ],
+  "usb": "3.0",
+  "note": "Uncompressed YUV 4K runs at only 15 fps, so use MJPEG or H.264 for 4K at 30 fps.",
+  "sources": [
+   "https://linux-hardware.org/?id=usb:3564-fef8",
+   "https://www.obsbot.com/obsbot-tiny-2-4k-webcam/specs"
+  ]
+ },
+ {
+  "vid": "07ca",
+  "pid": "513a",
+  "name": "AVerMedia PW513",
+  "sensor": null,
+  "megapixels": 8,
+  "aperture": 2.8,
+  "fov": 94,
+  "focus": "fixed",
+  "best": [
+   3840,
+   2160,
+   30
+  ],
+  "fastest": [
+   1920,
+   1080,
+   60
+  ],
+  "usb": "3.0",
+  "note": "It works on USB 2.0 with current firmware, but 4K needs USB 3.0.",
+  "sources": [
+   "https://linux-hardware.org/?id=usb:07ca-513a",
+   "https://www.avermedia.com/product-detail/PW513"
+  ]
+ },
+ {
+  "vid": "07ca",
+  "pid": "313a",
+  "name": "AVerMedia PW313",
+  "sensor": "1/2.7 inch",
+  "megapixels": 2,
+  "aperture": 2.0,
+  "fov": null,
+  "focus": "fixed",
+  "best": [
+   1920,
+   1080,
+   30
+  ],
+  "fastest": [
+   1920,
+   1080,
+   30
+  ],
+  "usb": "2.0",
+  "note": "The lens is fixed focus, with a working distance of 40 to 100 cm.",
+  "sources": [
+   "https://linux-hardware.org/?id=usb:07ca-313a",
+   "https://www.avermedia.com/product-detail/PW313"
+  ]
+ },
+ {
+  "vid": "413c",
+  "pid": "c015",
+  "name": "Dell UltraSharp WB7022",
+  "sensor": null,
+  "megapixels": 8.3,
+  "aperture": null,
+  "fov": 90,
+  "focus": "auto",
+  "best": [
+   3840,
+   2160,
+   30
+  ],
+  "fastest": [
+   1920,
+   1080,
+   60
+  ],
+  "usb": null,
+  "note": "60 fps is only available at 1080p and below, and the field of view can be narrowed to 78 or 65 degrees.",
+  "sources": [
+   "https://linux-hardware.org/?id=usb:413c-c015",
+   "https://www.pcgamer.com/dell-ultrasharp-wb7022/",
+   "https://www.pcworld.com/article/3622908/dell-ultrasharp-4k-webcam-price-specs-features.html"
+  ]
+ },
+ {
+  "vid": "1415",
+  "pid": "2000",
+  "name": "Sony PlayStation 3 Eye",
+  "sensor": null,
+  "megapixels": null,
+  "aperture": null,
+  "fov": 75,
+  "focus": "fixed",
+  "best": [
+   640,
+   480,
+   60
+  ],
+  "fastest": [
+   320,
+   240,
+   120
+  ],
+  "usb": "2.0",
+  "note": "Turning the lens ring switches between a 56 degree and a 75 degree view.",
+  "sources": [
+   "https://linux-hardware.org/?id=usb:1415-2000",
+   "http://www.linux-usb.org/usb.ids",
+   "https://en.wikipedia.org/wiki/PlayStation_Eye"
+  ]
+ }
+]

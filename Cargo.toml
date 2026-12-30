@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["engine", "src-tauri"]
+members = ["engine", "camera", "src-tauri"]
 
 [profile.dev]
 opt-level = 1

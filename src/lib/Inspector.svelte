@@ -1,7 +1,7 @@
 <script lang="ts">
   import Choice from './Choice.svelte'; import Icon from './Icon.svelte'; import Slider from './Slider.svelte'; import Pitch from './Pitch.svelte'; import Select from './Select.svelte'; import Spectrum from './Spectrum.svelte'; import Switch from './Switch.svelte'; import Trace from './Trace.svelte';
-  import { byId } from './schema'; import { MIC_ONLY, hush } from './state.svelte';
-  const f = $derived(byId[hush.selected]); const s = $derived(hush.sound[f.id]); const d = $derived(hush.defaults[f.id]);
+  import { smoothing } from './look'; import { MIC_ONLY, hush } from './state.svelte';
+  const f = $derived(hush.feature!); const s = $derived(hush.sound[f.id]); const d = $derived(hush.base[f.id]);
   const off = $derived(!f.always && !s.on);
   const changed = $derived(f.params.some((p) => { const a = s[p.key], b = d[p.key]; return typeof a === 'number' ? Math.abs(a - b) > 1e-3 * Math.max(1, Math.abs(b)) : a !== b; }));
   let list = $state<HTMLElement>();
@@ -13,6 +13,7 @@
   {#if !f.always}<Switch on={s.on} label={f.name} change={(v) => hush.edit(f.id, 'on', v)} />{/if}
 </header>
 <p class="about">{f.about}</p>
+{#if f.id === 'smooth' && s.on}<p role="status">{smoothing(hush.cam)}</p>{/if}
 {#key f.id}{#if f.view === 'trace'}<Trace name={f.trace!} />{:else if f.view === 'pitch'}<Pitch />{:else if f.view !== 'none'}<Spectrum id={f.id} />{/if}{/key}
 {#if f.picks}<div class="picks">{#each f.picks as p (p.label)}<button class={['btn', { lit: !off && Object.entries(p.set).every(([k, v]) => Math.abs(s[k] - v) < 0.01) }]} type="button" onclick={() => hush.pick(f.id, p.set)}>{p.label}</button>{/each}</div>{/if}
 <div class="params" bind:this={list}>
@@ -34,7 +35,7 @@
   .about { margin: 4px 0 16px; color: var(--soft); text-wrap: pretty; }
   .picks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 16px; } .picks .btn { padding: 0 6px; } .picks .lit { border-color: var(--voice); color: var(--voice); }
   .param :global(.select) { display: flex; margin: 6px 0; } .param :global(select) { width: 100%; }
-  .params { display: grid; gap: 18px; margin-top: 20px; }
+  .params { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 18px 32px; margin-top: 20px; }
   .param p { color: var(--soft); font-size: 13px; text-wrap: pretty; }
   .param :global(.choice) { display: flex; margin: 6px 0; }
   .line { display: flex; align-items: center; justify-content: space-between; gap: 12px; }

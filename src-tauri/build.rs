@@ -1,4 +1,4 @@
-use std::{fs, path::{Path, PathBuf}};
+use std::{env, fs, path::{Path, PathBuf}};
 
 /// The noise models need Microsoft's C++ runtime, and a fresh Windows does not have it. Ships the copy that comes with the build tools.
 fn runtime() {
@@ -14,4 +14,9 @@ fn runtime() {
         if fs::read(&b).ok().as_ref() != Some(&a) { fs::write(b, a).unwrap(); }
     }
 }
-fn main() { runtime(); tauri_build::build() }
+/// Runs the camera models on any graphics card. Windows has its own copy, but on older versions it is too old.
+fn directml() {
+    let out = PathBuf::from(env::var_os("OUT_DIR").unwrap()); let from = out.ancestors().map(|p| p.join("DirectML.dll")).find(|p| p.exists()).expect("The ort crate should have put DirectML.dll in the target folder.");
+    let to = Path::new("runtime/DirectML.dll"); if fs::metadata(to).map(|m| m.len()).ok() != fs::metadata(&from).map(|m| m.len()).ok() { fs::copy(&from, to).unwrap(); }
+}
+fn main() { runtime(); directml(); tauri_build::build() }

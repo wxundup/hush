@@ -23,6 +23,7 @@ pub fn say(app: &AppHandle, text: &str) { let _ = app.emit("say", text); }
 
 pub fn act(app: &AppHandle, name: &str, id: &str) -> Result<(), String> {
     let s = app.state::<App>(); let e = |e: anyhow::Error| e.to_string();
+    if crate::camera::act(app, name, id)? { return Ok(()); }
     match name {
         "mute" => { s.set_mute(!s.engine.is_muted()); sync_tray(app); }
         "clean" => { s.engine.set_on(!s.engine.is_on()); sync_tray(app); }
@@ -111,13 +112,14 @@ async fn talk(app: &AppHandle, pipe: NamedPipeServer) -> std::io::Result<()> {
     }
 }
 /// What the buttons show. Sent again only when something in it changes.
-fn state(app: &AppHandle) -> String {
+pub fn state(app: &AppHandle) -> String {
     let s = app.state::<App>(); let p = s.prefs.lock().clone(); let b = s.engine.board();
     let playing: Vec<String> = b.playing().into_iter().map(|p| p.0).collect();
     let id = |i: &str, n: &str| serde_json::json!({ "id": i, "name": n });
-    serde_json::json!({
+    let mut v = serde_json::json!({
         "clean": s.engine.is_on(), "mute": s.engine.is_muted(), "voice": s.engine.sound().voice.on, "held": s.engine.is_held(), "talk": p.talk, "recording": b.recorded().is_some(), "preset": p.preset,
         "presets": factory_presets().iter().map(|p| id(p.id, p.name)).chain(s.presets.lock().iter().map(|p| id(&p.id, &p.name))).collect::<Vec<_>>(),
         "sounds": s.sounds.lock().iter().map(|c| id(&c.id, &c.name)).collect::<Vec<_>>(), "playing": playing,
-    }).to_string()
+    });
+    if let (Some(v), serde_json::Value::Object(c)) = (v.as_object_mut(), crate::camera::deck(&s)) { v.extend(c); } v.to_string()
 }

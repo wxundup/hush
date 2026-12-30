@@ -11,7 +11,7 @@ def add(who,t):
     t=t.replace('\r\n','\n').strip(); k=re.sub(r'\s+',' ',t); texts.setdefault(k,[t,[]])[1].append(who)
 pat=re.compile(r'^(licen[sc]e|copying|notice|copyright|unlicense|ofl)',re.I)
 for p in sorted(m['packages'],key=lambda p:p['name']):
-    if (p['name'],'v'+p['version']) not in want or p['name'] in('hush','hush-engine'): continue
+    if (p['name'],'v'+p['version']) not in want or p['name'] in('hush','hush-engine','hush-camera'): continue
     d=pathlib.Path(p['manifest_path']).parent; who=f"{p['name']} {p['version']} ({p['license']}) {p['repository'] or 'https://crates.io/crates/'+p['name']}"
     f=[x for x in d.rglob('*') if x.is_file() and pat.match(x.name) and x.suffix.lower() not in('.rs','.py','.c','.h') and len(x.relative_to(d).parts)<=3]
     if not f: none.append(who+(' by '+', '.join(p['authors']) if p['authors'] else ''))
@@ -25,6 +25,12 @@ def gh(who,repo,path,ref=None):
     r=run('gh','api','-H','Accept: application/vnd.github.raw',f'repos/{repo}/contents/{path}'+(f'?ref={ref}' if ref else '')); assert r.returncode==0 and len(r.stdout)>200,(who,r.stderr); add(who,r.stdout)
 gh('DPDFNet models by Ceva (Apache-2.0) https://github.com/ceva-ip/DPDFNet','ceva-ip/DPDFNet','LICENSE')
 gh('usbip-win2 0.9.8.1 (BSD-2-Clause) https://github.com/vadimgrn/usbip-win2','vadimgrn/usbip-win2','LICENSE.txt')
+gh('MODNet (Apache-2.0) https://github.com/ZHKKKe/MODNet','ZHKKKe/MODNet','LICENSE')
+gh('Depth Anything V2 Small (Apache-2.0) https://github.com/DepthAnything/Depth-Anything-V2','DepthAnything/Depth-Anything-V2','LICENSE')
+import io,urllib.request,zipfile
+with zipfile.ZipFile(io.BytesIO(urllib.request.urlopen('https://www.nuget.org/api/v2/package/Microsoft.AI.DirectML/1.15.4',timeout=60).read())) as z:
+    for n in z.namelist():
+        if n in('LICENSE.txt','ThirdPartyNotices.txt'): add('Microsoft DirectML 1.15.4 https://www.nuget.org/packages/Microsoft.AI.DirectML/1.15.4',z.read(n).decode('utf8','replace').lstrip('\ufeff'))
 gh('RNNoise (BSD-3-Clause) https://github.com/xiph/rnnoise','xiph/rnnoise','COPYING')
 gh('libopus (BSD-3-Clause) https://github.com/xiph/opus','xiph/opus','COPYING')
 for w,r in [('sonora-aec3 (BSD-3-Clause) https://github.com/dignifiedquire/sonora','dignifiedquire/sonora'),('alloc-stdlib (BSD-3-Clause) https://github.com/dropbox/rust-alloc-no-stdlib','dropbox/rust-alloc-no-stdlib'),('webview2-com, -macros and -sys (MIT) https://github.com/wravery/webview2-rs','wravery/webview2-rs')]:

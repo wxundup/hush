@@ -1,9 +1,9 @@
 <script lang="ts">
-  import Choice from './Choice.svelte'; import Icon from './Icon.svelte'; import Slider from './Slider.svelte'; import Switch from './Switch.svelte';
+  import Choice from './Choice.svelte'; import Icon from './Icon.svelte'; import Select from './Select.svelte'; import Slider from './Slider.svelte'; import Switch from './Switch.svelte';
   import { eqCurve, fOf } from './draw'; import type { Feature, Param } from './schema'; import { hush } from './state.svelte';
   let { f, params = [] }: { f: Feature; params?: Param[] } = $props();
   const s = $derived(hush.sound[f.id]); const p = $derived(f.params.find((p) => p.key === f.main)); const off = $derived(!f.always && !s.on);
-  const reading = $derived(hush.frame && !off && hush.flowing ? f.reading(hush.frame.read) : '');
+  const reading = $derived(hush.readings && !off && hush.flowing ? f.reading(hush.readings) : '');
   const curve = $derived(f.id !== 'eq' ? '' : Array.from({ length: 41 }, (_, i) => `${i ? 'L' : 'M'}${i * 5} ${(14 - eqCurve(s, fOf(i, 40)) * 0.8).toFixed(1)}`).join(''));
 </script>
 <!-- The name is the real button; clicking anywhere else on the row is a shortcut for it. -->
@@ -12,9 +12,11 @@
   <span class="ic"><Icon name={f.icon} /></span>
   <button class="name" type="button" aria-current={hush.selected === f.id} onclick={(e) => { e.stopPropagation(); hush.open(f.id); }}>{f.name}</button>
   <div class="ctl">
-    {#if !p}<svg viewBox="0 0 200 28" preserveAspectRatio="none" aria-hidden="true"><path d={curve} /></svg>
+    {#if !p && f.id === 'eq'}<svg viewBox="0 0 200 28" preserveAspectRatio="none" aria-hidden="true"><path d={curve} /></svg>
+    {:else if !p}<span></span>
+    {:else if 'options' in p && p.options.length > 5}<Select label="{f.name}, {p.label}" value={s[p.key]} options={p.options} change={(v) => hush.edit(f.id, p.key, v)} />
     {:else if 'options' in p}<Choice small value={s[p.key]} options={p.options} label="{f.name}, {p.label}" change={(v) => hush.edit(f.id, p.key, v)} />
-    {:else if !('toggle' in p)}<Slider {p} compact {off} value={s[p.key]} reset={hush.defaults[f.id][p.key]} name="{f.name}, {p.label}" change={(v) => hush.edit(f.id, p.key, v)} />{/if}
+    {:else if !('toggle' in p)}<Slider {p} compact {off} value={s[p.key]} reset={hush.base[f.id][p.key]} name="{f.name}, {p.label}" change={(v) => hush.edit(f.id, p.key, v)} />{/if}
   </div>
   <span class="read">{reading}</span>
   {#if f.always}<span class="fixed">Always on</span>{:else}<Switch on={s.on} label={f.name} change={(v) => hush.edit(f.id, 'on', v)} />{/if}
@@ -31,4 +33,5 @@
   .fixed { width: 36px; color: var(--faint); font-size: 12px; line-height: 1.15; text-align: center; }
   .found { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 12px 8px 44px; } .found button { padding: 4px 8px; border: 0; border-radius: 6px; background: var(--well); color: var(--ink); font: inherit; font-size: 13px; } .found button:hover { background: var(--hover); }
   @container (max-width: 560px) { .row { grid-template-columns: 20px 132px minmax(0, 1fr) 36px; } .read { display: none; } }
+  @container (max-width: 420px) { .row { grid-template-columns: 20px 124px minmax(0, 1fr) 36px; gap: 8px; } }
 </style>

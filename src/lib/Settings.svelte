@@ -1,13 +1,13 @@
 <script lang="ts">
   import { invoke } from '@tauri-apps/api/core';
   import Choice from './Choice.svelte'; import Keys from './Keys.svelte'; import Select from './Select.svelte'; import Setup from './Setup.svelte'; import Slider from './Slider.svelte'; import Switch from './Switch.svelte';
-  import { inputs, outputs, pickOutput } from './devices'; import { hush } from './state.svelte';
+  import { inputs, outputs, pickOutput } from './devices'; import { doing } from './look'; import { hush } from './state.svelte';
   let { page }: { page: 'devices' | 'settings' } = $props();
   const c = $derived(hush.chosen), p = $derived(hush.prefs);
   const u = $derived(hush.update), busy = $derived(u.state === 'loading' || u.state === 'installing'); const news = $derived([...new Set(u.notes.split('\n').filter((l) => l.startsWith('- ')).map((l) => l.slice(2)))]);
   const speakers = $derived(hush.live.devices.outputs.filter((d) => d.kind !== 'hush')); const real = $derived(speakers.filter((d) => d.kind === 'real')); const std = $derived(real.find((d) => d.default) ?? real[0]);
   const play = (cur: string) => [{ value: '', label: std ? `Windows default, ${std.name}` : 'Windows default' }, ...speakers.map((d) => ({ value: d.id, label: d.name })), ...(cur && !speakers.some((d) => d.id === cur) ? [{ value: cur, label: 'Unplugged device' }] : [])];
-  const binds = [['muteKey', 'Mute'], ['toggleKey', 'Cleaning on or off'], ['voiceKey', 'Voice changer on or off'], ['recordKey', 'Start or stop recording'], ['replayKey', 'Save the last 30 seconds'], ['stopKey', 'Stop all sounds']] as const;
+  const binds = [['muteKey', 'Mute'], ['toggleKey', 'Cleaning on or off'], ['voiceKey', 'Voice changer on or off'], ['recordKey', 'Start or stop recording'], ['replayKey', 'Save the last 30 seconds'], ['stopKey', 'Stop all sounds'], ['coverKey', 'Cover my camera'], ['lookKey', 'Camera look on or off'], ['blurKey', 'Background blur on or off']] as const;
 </script>
 <div class="page"><div class="cols">
 {#if page === 'devices'}
@@ -36,8 +36,12 @@
     <p>They work while you are in a game. Each sound on the Soundboard page can have its own.</p>
   </section>
   <section><h2>Stream Deck</h2>
-    <div class="set line deck"><p>{hush.live.deck === 'connected' ? 'Connected. Drag buttons from the Hush group in the Stream Deck app.' : hush.live.deck === 'ready' ? 'Puts every shortcut above on your Stream Deck, plus push to talk, presets and each sound. The buttons light up to show what is on.' : 'Install the Stream Deck app from Elgato first, then restart Hush.'}</p>
+    <div class="set line deck"><p>{hush.live.deck === 'connected' ? 'Connected. Drag buttons from the Hush group in the Stream Deck app.' : hush.live.deck === 'ready' ? 'Puts every shortcut above on your Stream Deck, plus push to talk, sounds, and presets for your voice and camera. The buttons light up to show what is on.' : 'Install the Stream Deck app from Elgato first, then restart Hush.'}</p>
       {#if hush.live.deck !== 'noApp'}<button class={['btn', { main: hush.live.deck === 'ready' }]} type="button" onclick={() => invoke('add_stream_deck').then(() => hush.say('Say yes to Hush in the Stream Deck window.'), (e) => hush.say(String(e)))}>{hush.live.deck === 'connected' ? 'Install again' : 'Add to Stream Deck'}</button>{/if}</div>
+  </section>
+  <section><h2>Scripts and programs</h2>
+    <div class="set line"><div><h3>Let programs use Hush</h3><p>Python scripts and other tools on this PC can then see your camera, draw on it and change settings. While your camera is covered, they get no picture.</p></div><Switch label="Let programs use Hush" on={p.tools} change={(v) => hush.setPrefs({ tools: v })} /></div>
+    {#if p.tools}<div class="set" role="status">{#each hush.cam.tools as t (t.name)}<p>{doing(t)}.</p>{:else}<p>Nothing is connected right now.</p>{/each}</div>{/if}
   </section>
   <section><h2>Talking</h2>
     <div class="set"><h3>Your mic is</h3><Choice label="Your mic is" value={p.talk} options={[{ value: 'open', label: 'Always on' }, { value: 'talk', label: 'Push to talk' }, { value: 'mute', label: 'Push to mute' }]} change={(v) => hush.setPrefs({ talk: v as any })} /></div>

@@ -1,9 +1,9 @@
 import { Channel, invoke } from '@tauri-apps/api/core';
 import { listen as on } from '@tauri-apps/api/event';
-import type { Boot, Check, Clip, Devices, FileInfo, Frame, Live, Prefs, Preset, Sound, Update } from './types';
+import type { Boot, Cam, Check, Clip, Devices, FileInfo, Frame, Live, Prefs, Preset, Rig, Sound, Update } from './types';
 
 import { tick } from 'svelte';
-import { byId } from './schema';
+import { byId, features, groups } from './schema'; import { lookById, lookFeatures, lookGroups } from './look';
 
 export const TRACE = 240;
 /** Things that only make sense for a live mic, left out for files. */
@@ -17,26 +17,35 @@ class Hush {
   live = $state<Live>({} as Live); autostart = $state(false); version = ''; update = $state<Update>({ state: '', version: '', notes: '', progress: 0, error: null });
   frame = $state.raw<Frame | null>(null);
   check = $state<Check>({ phase: 'idle' });
-  page = $state<'sound' | 'files' | 'board' | 'devices' | 'settings'>('sound');
-  selected = $state<string>('check'); setup = $state(false); spot = $state('');
+  /** The camera: what it is doing, its look, and the presets for that look. */
+  cam = $state<Cam>({} as Cam); look = $state<Sound>({ strength: 1 }); looks = $state<Preset[]>([]); lookPreset = $state(''); lookDefaults: Sound = { strength: 1 };
+  page = $state<'sound' | 'camera' | 'files' | 'board' | 'devices' | 'settings'>('sound');
+  private picked = $state({ sound: 'check', camera: 'hardware' }); get selected() { return this.picked[this.page === 'camera' ? 'camera' : 'sound']; } set selected(v: string) { this.picked[this.page === 'camera' ? 'camera' : 'sound'] = v; }
+  setup = $state(false); spot = $state('');
   toast = $state<{ text: string; undo?: boolean } | null>(null);
   private undos = $state<Record<string, number>>({}); adding = $state(false);
   steps: [number, number, number][] = []; total = 0; traces: Record<string, number[]> = {};
   private past: Record<string, { sound: Sound; preset: string }[]> = {}; private changed_ = new Set<string>(); private lastEdit: Record<string, number> = {}; private sending = false; private toastTimer = 0; private polling = 0;
 
   private get take() { return this.page === 'files' ? this.takes[this.file] : undefined; }
-  private get key() { return this.take ? this.file : ''; }
-  get sound() { return this.take?.sound ?? this.mic; } set sound(v: Sound) { if (this.take) this.take.sound = v; else this.mic = v; }
-  get presetId() { return this.take ? this.take.preset : this.prefs.preset; }
-  private setPreset(id: string) { if (this.take) this.take.preset = id; else if (id !== this.prefs.preset) this.setPrefs({ preset: id }); }
+  private get key() { return this.page === 'camera' ? 'camera' : this.take ? this.file : ''; }
+  get sound() { return this.page === 'camera' ? this.look : (this.take?.sound ?? this.mic); } set sound(v: Sound) { if (this.page === 'camera') this.look = v; else if (this.take) this.take.sound = v; else this.mic = v; }
+  /** Factory values, features and presets of whatever this page is about. */
+  get base() { return this.page === 'camera' ? this.lookDefaults : this.defaults; }
+  get catalog() { return this.page === 'camera' ? { features: lookFeatures, groups: lookGroups, byId: lookById } : { features, groups, byId }; }
+  get presetList() { return this.page === 'camera' ? this.looks : this.presets; }
+  get presetId() { return this.page === 'camera' ? this.lookPreset : this.take ? this.take.preset : this.prefs.preset; }
+  private at(key: string) { return key === 'camera' ? { sound: this.look, preset: this.lookPreset } : key ? this.takes[key] : { sound: this.mic, preset: this.prefs.preset }; }
+  private setPreset(id: string) { if (this.page === 'camera') { this.lookPreset = id; this.apply(); } else if (this.take) this.take.preset = id; else if (id !== this.prefs.preset) this.setPrefs({ preset: id }); }
   /** A file that is still loading has no settings yet, and the mic's must not stand in for them. */
   private get blank() { return this.page === 'files' && !this.take; }
   get canUndo() { return !this.blank && (this.undos[this.key] ?? 0) > 0; }
   get item() { return this.files.find((f) => f.id === this.file); }
   /** The setting on the right, or nothing when that side shows a report instead. */
-  get feature() { return this.page === 'files' && MIC_ONLY.includes(this.selected) ? undefined : byId[this.selected]; }
+  get feature() { return this.page === 'files' && MIC_ONLY.includes(this.selected) ? undefined : this.catalog.byId[this.selected]; }
   /** Whether sound is passing through the settings on screen right now. */
-  get flowing() { return this.page === 'files' ? !!this.frame?.files.on : this.live.on; }
+  get flowing() { return this.page === 'camera' ? this.cam.improve && this.cam.status.phase === 'live' : this.page === 'files' ? !!this.frame?.files.on : this.live.on; }
+  get readings() { return (this.page === 'camera' ? this.cam.status.reading : this.frame?.read) as Frame['read'] | undefined; }
 
   async start() {
     const pipe = new Channel<Frame>();
@@ -44,7 +53,8 @@ class Hush {
     try {
       const b = await invoke<Boot>('boot', { frames: pipe });
       this.live = b.live; this.mic = b.live.sound; this.gotFiles(b.files); this.chosen = b.chosen; this.prefs = b.prefs; this.presets = b.presets; this.defaults = b.defaults; this.autostart = b.autostart; this.version = b.version; this.update = b.update;
-      if (b.prefs.welcomed) this.selected = 'noise';
+      const c = b.camera; this.cam = c.view; this.look = c.look; this.lookPreset = c.preset; this.lookDefaults = c.defaults; this.gotLooks(c.looks);
+      if (b.prefs.welcomed) this.picked.sound = 'noise';
       this.theme(); this.ready = true;
     } catch (e) { this.failed = String(e); }
     on<Live>('live', (e) => {
@@ -56,6 +66,8 @@ class Hush {
     on<string>('say', (e) => this.say(e.payload));
     // A shortcut or Stream Deck button changed the sound.
     on<[Sound, Prefs]>('changed', (e) => { this.remember(true, ''); [this.mic, this.prefs] = e.payload; });
+    on<Cam>('camera', (e) => { if (Date.now() - this.camEdit > 400) this.cam = e.payload; else this.cam.status = e.payload.status; });
+    on<[Sound, string]>('look', (e) => { this.remember(true, 'camera'); [this.look, this.lookPreset] = e.payload; });
     on<Update>('update', (e) => (this.update = e.payload));
     on('updates', () => this.showUpdates());
     on<FileInfo[]>('files', (e) => this.gotFiles(e.payload));
@@ -74,14 +86,14 @@ class Hush {
   /** Call before changing the sound. Edits close together count as one step for undo. */
   remember(force = false, key = this.key) {
     const now = Date.now();
-    if (force || now - (this.lastEdit[key] ?? 0) > 700) { const p = (this.past[key] ??= []); p.push({ sound: $state.snapshot(key ? this.takes[key].sound : this.mic) as Sound, preset: key ? this.takes[key].preset : this.prefs.preset }); if (p.length > 100) p.shift(); this.undos[key] = p.length; }
+    if (force || now - (this.lastEdit[key] ?? 0) > 700) { const p = (this.past[key] ??= []); const { sound, preset } = this.at(key); p.push({ sound: $state.snapshot(sound) as Sound, preset }); if (p.length > 100) p.shift(); this.undos[key] = p.length; }
     this.lastEdit[key] = now;
   }
   /** Sends the newest state, at most one message in flight, so dragging a slider never queues up. */
   async apply(key = this.key) {
     this.changed_.add(key); if (this.sending) return;
     this.sending = true;
-    for (const id of this.changed_) { this.changed_.delete(id); if (id && !this.takes[id]) continue; await (id ? invoke('file_sound', { id, sound: $state.snapshot(this.takes[id].sound) }) : invoke('set_sound', { sound: $state.snapshot(this.mic) })); }
+    for (const id of this.changed_) { this.changed_.delete(id); if (id && id !== 'camera' && !this.takes[id]) continue; await (id === 'camera' ? invoke('set_look', { look: $state.snapshot(this.look), preset: this.lookPreset }) : id ? invoke('file_sound', { id, sound: $state.snapshot(this.takes[id].sound) }) : invoke('set_sound', { sound: $state.snapshot(this.mic) })); }
     this.sending = false;
   }
   edit(feature: string, key: string, value: unknown) {
@@ -93,7 +105,7 @@ class Hush {
   setStrength(v: number) { this.remember(); this.sound.strength = v; this.apply(); }
   replace(s: Sound) { this.remember(true); this.sound = structuredClone($state.snapshot(s) as Sound); this.apply(); }
   undo() { if (this.blank) return; const p = this.past[this.key]?.pop(); if (!p) return; this.undos[this.key]--; this.sound = p.sound; this.setPreset(p.preset); this.lastEdit[this.key] = 0; this.apply(); this.toast = null; }
-  resetFeature(id: string) { this.remember(true); this.sound[id] = structuredClone(this.defaults[id]); this.apply(); }
+  resetFeature(id: string) { this.remember(true); this.sound[id] = structuredClone(this.base[id]); this.apply(); }
 
   setDevices(d: Partial<Devices>) { Object.assign(this.chosen, d); invoke('set_devices', { devices: $state.snapshot(this.chosen) }); }
   async setPrefs(p: Partial<Prefs>) {
@@ -102,11 +114,15 @@ class Hush {
   }
   async setAutostart(v: boolean) { try { await invoke('set_autostart', { on: v }); this.autostart = v; } catch (e) { this.say(String(e)); } }
   /** The built-in presets are about cleaning, so they leave your changed voice alone. */
-  usePreset(p: Preset) { this.replace(p.mine ? p.sound : { ...p.sound, voice: this.sound.voice, inTune: this.sound.inTune, effect: this.sound.effect }); this.setPreset(p.id); }
-  async savePreset(name: string) { try { this.presets = await invoke<Preset[]>('save_preset', { name, sound: $state.snapshot(this.sound) }); const p = this.presets.find((p) => p.mine && p.name.toLowerCase() === name.trim().toLowerCase()); if (p) { if (this.take) this.take.preset = p.id; else this.prefs.preset = p.id; } return true; } catch (e) { this.say(String(e)); return false; } }
-  async deletePreset(id: string) { this.presets = await invoke<Preset[]>('delete_preset', { id }); this.setPreset(''); }
-  get preset() { return this.presets.find((p) => p.id === this.presetId); }
-  get changed() { const p = this.preset; if (!p) return false; const { voice, inTune, effect, ...rest } = p.sound; return !same(p.mine ? p.sound : rest, this.sound); }
+  usePreset(p: Preset) { this.replace(p.mine || this.page === 'camera' ? p.sound : { ...p.sound, voice: this.sound.voice, inTune: this.sound.inTune, effect: this.sound.effect }); this.setPreset(p.id); }
+  private gotLooks(l: Boot['camera']['looks']) { this.looks = l.map(({ look, ...p }) => ({ ...p, sound: look })); }
+  async savePreset(name: string) {
+    if (this.page === 'camera') try { this.gotLooks(await invoke('save_look', { name, look: $state.snapshot(this.look) })); this.lookPreset = this.looks.find((p) => p.mine && p.name.toLowerCase() === name.trim().toLowerCase())?.id ?? this.lookPreset; return true; } catch (e) { this.say(String(e)); return false; }
+    try { this.presets = await invoke<Preset[]>('save_preset', { name, sound: $state.snapshot(this.sound) }); const p = this.presets.find((p) => p.mine && p.name.toLowerCase() === name.trim().toLowerCase()); if (p) { if (this.take) this.take.preset = p.id; else this.prefs.preset = p.id; } return true; } catch (e) { this.say(String(e)); return false; }
+  }
+  async deletePreset(id: string) { if (this.page === 'camera') this.gotLooks(await invoke('delete_look', { id })); else this.presets = await invoke<Preset[]>('delete_preset', { id }); this.setPreset(''); }
+  get preset() { return this.presetList.find((p) => p.id === this.presetId); }
+  get changed() { const p = this.preset; if (!p) return false; const { voice, inTune, effect, ...rest } = p.sound; return !same(p.mine || this.page === 'camera' ? p.sound : rest, this.sound); }
   pick(id: string, set: Record<string, number>) { this.remember(true); Object.assign(this.sound[id], set, { on: true }); this.apply(); }
 
   say(text: string, undo = false) { this.toast = { text, undo }; clearTimeout(this.toastTimer); this.toastTimer = window.setTimeout(() => (this.toast = null), 6000); }
@@ -129,7 +145,15 @@ class Hush {
   async tuneFile() { this.remember(true); try { await invoke('file_tune', { id: this.file }); } catch (e) { this.say(String(e)); } }
   async playFile(on: boolean) { try { await invoke('file_play', { on }); } catch (e) { this.say(String(e)); } }
 
-  open(id: string, spot = '') { if (this.page !== 'files') this.page = 'sound'; this.selected = id; this.spot = spot; }
+  private camEdit = 0;
+  /** Changes what the camera page controls besides the look. The window shows it at once. */
+  async setCamera(c: { on?: boolean; improve?: boolean; camera?: string; rig?: Partial<Rig> }) {
+    this.camEdit = Date.now(); const { rig, ...rest } = c; Object.assign(this.cam, rest); if (rig) Object.assign(this.cam.rig, rig);
+    this.cam = await invoke<Cam>('set_camera', { change: { ...rest, ...(rig && { rig: [this.cam.key, $state.snapshot(this.cam.rig)] }) } });
+  }
+  setDial(id: string, value: number, auto: boolean) { const d = this.cam.status.dials.find((d) => d.id === id); if (d) { d.value = value; d.auto = auto; } this.setCamera({ rig: { dials: { ...this.cam.rig.dials, [id]: { value, auto } } } }); }
+
+  open(id: string, spot = '') { if (this.page !== 'files' && this.page !== 'camera') this.page = 'sound'; this.selected = id; this.spot = spot; }
 
   async showUpdates() { this.page = 'settings'; await tick(); document.getElementById('updates')?.scrollIntoView({ block: 'start' }); }
 

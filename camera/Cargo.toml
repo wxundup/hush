@@ -1,0 +1,24 @@
+[package]
+name = "hush-camera"
+version = "0.2.0"
+edition = "2024"
+
+[features]
+# Reads the shader from a file, for trying changes without building.
+tuning = []
+
+[dependencies]
+anyhow = "1"
+log = "0.4"
+parking_lot = "0.12"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+bytemuck = { version = "1", features = ["derive"] }
+pollster = "0.4"
+wgpu = { version = "30", default-features = false, features = ["std", "parking_lot", "dx12", "wgsl"] }
+zune-jpeg = "0.5"
+zune-core = "0.5"
+jpeg-encoder = { version = "0.7", features = ["simd"] }
+hush-engine = { path = "../engine" }
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "download-binaries", "tls-native", "api-24", "directml", "copy-dylibs"] }
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_Variant", "Win32_System_Ole", "Win32_Media_MediaFoundation", "Win32_Media_DirectShow", "Win32_Media_KernelStreaming", "Win32_Devices_DeviceAndDriverInstallation", "Win32_Devices_Properties", "Win32_Devices_Usb", "Win32_System_IO", "Win32_Storage_FileSystem", "Win32_Security", "Win32_System_Memory", "Win32_System_Pipes"] }

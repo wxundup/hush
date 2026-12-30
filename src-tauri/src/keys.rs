@@ -7,7 +7,7 @@ use windows::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState;
 
 /// Every shortcut that is set: the keys, what they do, and for which sound.
 pub fn list(p: &Prefs, clips: &[Clip]) -> Vec<(String, &'static str, String)> {
-    [(&p.mute_key, "mute"), (&p.toggle_key, "clean"), (&p.voice_key, "voice"), (&p.record_key, "record"), (&p.replay_key, "replay"), (&p.stop_key, "stopSounds")]
+    [(&p.mute_key, "mute"), (&p.toggle_key, "clean"), (&p.voice_key, "voice"), (&p.record_key, "record"), (&p.replay_key, "replay"), (&p.stop_key, "stopSounds"), (&p.cover_key, "cover"), (&p.look_key, "look"), (&p.blur_key, "blur")]
         .into_iter().map(|(k, a)| (k.clone(), a, String::new())).chain(clips.iter().map(|c| (c.key.clone(), "sound", c.id.clone()))).filter(|k| !k.0.is_empty()).collect()
 }
 

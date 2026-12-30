@@ -23,12 +23,16 @@ const actions = [
   one('stopsounds', 'Stop all sounds', 'Stops every sound that is playing', 'stop', 'stop', [INK, INK], []),
   one('replay', 'Save last 30 seconds', 'Saves what others just heard from you', 'clock-counter-clockwise', 'clock-counter-clockwise', [INK, INK], []),
   one('record', 'Record', 'Starts or stops recording your clean voice to a file', 'record', 'stop-circle', [INK, BAD], ['Stopped', 'Recording']),
+  one('cover', 'Cover my camera', 'Switches the real camera off and shows a dark card', 'video-camera', 'video-camera-slash', [VOICE, BAD], ['Camera on', 'Covered']),
+  one('look', 'Camera look', 'Switches everything Hush does to your picture on or off', 'sparkle', 'sparkle', [SOFT, VOICE]),
+  one('blur', 'Background blur', 'Switches the background blur on or off', 'aperture', 'aperture', [SOFT, VOICE]),
+  one('lookpreset', 'Camera preset', 'Switches to a camera preset', 'camera', 'camera', [INK, VOICE], ['Not in use', 'In use'], pick),
 ];
 list('category', 'waveform');
 fs.copyFileSync('../src-tauri/icons/128x128@2x.png', `${img}/plugin.png`); fs.copyFileSync('../src-tauri/icons/icon.png', `${img}/plugin@2x.png`);
 const version = fs.readFileSync('../src-tauri/Cargo.toml', 'utf8').match(/^version = "(.+)"/m)[1];
 fs.writeFileSync(`${dir}/manifest.json`, JSON.stringify({
-  $schema: 'https://schemas.elgato.com/streamdeck/plugins/manifest.json', UUID: 'app.hush.mic', Name: 'Hush', Version: `${version}.0`, Author: 'Hush', Description: 'Mute, push to talk, voices, presets and sounds from Hush.',
+  $schema: 'https://schemas.elgato.com/streamdeck/plugins/manifest.json', UUID: 'app.hush.mic', Name: 'Hush', Version: `${version}.0`, Author: 'Hush', Description: 'Mute, push to talk, voices, presets, sounds and your camera from Hush.',
   Icon: 'img/plugin', Category: 'Hush', CategoryIcon: 'img/category', CodePath: 'plugin.js', SDKVersion: 3, Software: { MinimumVersion: '7.1' }, Nodejs: { Version: '24' }, OS: [{ Platform: 'windows', MinimumVersion: '10' }], Actions: actions,
 }, null, 2));
 const cli = fileURLToPath(new URL('../node_modules/@elgato/cli/bin/streamdeck.mjs', import.meta.url));

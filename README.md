@@ -1,6 +1,6 @@
 # Hush
 
-Hush cleans up voices on Windows. It cleans your microphone live, so Discord, games and OBS get a clear voice, and it cleans recordings you already have. Everything runs on your PC. Nothing is uploaded.
+Hush makes a cheap microphone and a cheap webcam look and sound good on Windows. It cleans both live, so OBS, Discord and games get a clear voice and a clean picture, and it cleans recordings you already have. Everything runs on your PC. Nothing is uploaded.
 
 ![The Files page, cleaning an interview](docs/files.png)
 
@@ -9,6 +9,8 @@ Hush cleans up voices on Windows. It cleans your microphone live, so Discord, ga
 **Recordings.** Drop in a voice message, podcast, lecture or video. Hush measures its noise, echo and level, picks the settings and starts cleaning. Press play and move any slider: you hear the change while the file plays. Save the result as WAV, MP3 or M4A.
 
 **Your microphone.** Hush takes the mic you choose, removes noise, echo and hum, evens out the volume, improves the tone, and hands the result to other apps as a microphone of its own.
+
+**Your webcam.** Hush takes a 480p to 4K webcam, removes the grain, fixes light and color, blurs the room by distance the way a fast lens does, and hands the picture to other apps as Hush Camera.
 
 **Your voice.** Make it deeper or higher and still human, sing in tune, or put it on a phone line, a radio, in a hall or in a robot.
 
@@ -50,6 +52,33 @@ Every feature has an on/off switch and an amount in the list, and all of its set
 
 **Settings** has the shortcuts, push to talk and **Add to Stream Deck**, which needs Stream Deck 7.1 or newer. Recordings go to the Hush folder in your Music folder.
 
+## Clean up your webcam
+
+1. Open **Camera** and pick your webcam. Hush shows what it is and what it can do, read from the camera itself.
+2. Press **Test my camera**. For about 15 seconds, or 40 on a webcam with many sizes, Hush tries them all and measures the real frame rate, alone and with Hush in control.
+3. Switch on **Hush Camera**, and pick Hush Camera in OBS, Discord or your browser. Apps cannot share a webcam, so do not pick the real one there.
+4. Start from a preset, press **Compare**, and change what you like.
+
+**Cover** switches the real camera off and sends a dark card. The webcam is only on while an app uses Hush Camera or the Camera page is open, and it gets its own settings back afterwards.
+
+You need a graphics card with DirectX 12. On an RTX 5070 Ti, a 1080p picture takes about 10 ms and arrives 10 to 25 ms late. A 4K webcam at 30 fps works too, about 40 ms late. Slower cards have not been measured.
+
+Hush cannot push a webcam past the frame rates it lists. Windows' own USB video driver replaces any other rate with the nearest listed one before the camera hears of it. What usually halves the speed is the camera itself, which slows down in dim light, and that Hush can stop: a Logitech C920 went from 15 to 30 fps. For more, **60 pictures a second** works out the pictures in between. The other app has to ask for 60: in OBS, open the properties of Hush Camera, set **Resolution/FPS Type** to **Custom** and **FPS** to **60**. An app that asks for 30 gets 30. **Camera** shows what the app asked for.
+
+## Use the camera from Python
+
+A script can read the live picture, run a model on it, draw on it, change it before anyone sees it, and control Hush:
+
+```python
+import hush
+
+with hush.connect() as app:
+    for picture in app.camera.frames():
+        ...  # a numpy array, ready for OpenCV or a model
+```
+
+Switch on **Let programs use Hush** in **Settings** first. [The Python guide](sdk/python/README.md) has the setup and three examples. For any other language, [the protocol](sdk/PROTOCOL.md) is JSON lines over a named pipe.
+
 ## Build
 
 You need Windows 11, Rust, Node, CMake and the Visual Studio C++ build tools.
@@ -89,9 +118,11 @@ After adding or updating packages, refresh the license texts with `python script
 | Folder | What it holds |
 | --- | --- |
 | `engine/` | Audio processing, file cleaning, device handling, tuning and the software USB microphone (Rust) |
+| `camera/` | Webcam capture and control, picture processing, and the software USB webcam (Rust) |
 | `src-tauri/` | Desktop app: saving, tray, shortcuts, driver setup |
 | `streamdeck/` | Stream Deck plugin. `npm run streamdeck` packs it into `src-tauri/resources/` |
-| `src/` | Interface (Svelte). `src/lib/schema.ts` describes every feature and setting |
+| `sdk/` | The Python library, its examples and tests, and the protocol for other languages |
+| `src/` | Interface (Svelte). `src/lib/schema.ts` describes every sound feature and setting, `src/lib/look.ts` every camera one |
 
 Sound passes through in this order, in `engine/src/chain.rs`: distorted peaks, speaker echo, rumble, hum, room echo and noise, pops, voice focus, auto gain, tone, voice changer, compressor, loudness, effect, boost, limiter. On the live mic, soundboard sounds join after that, in `engine/src/board.rs`.
 
@@ -99,11 +130,13 @@ Sound passes through in this order, in `engine/src/chain.rs`: distorted peaks, s
 
 The Hush microphone is a USB microphone made of software. `engine/src/usbmic.rs` speaks the USB/IP protocol on this PC only, and the signed open source driver [usbip-win2](https://github.com/vadimgrn/usbip-win2) plugs it into Windows, which then uses its normal USB audio driver.
 
+The camera picture is processed on the graphics card by `camera/src/shader.wgsl`. Two small models, a person outline and a distance map, run through DirectML. Hush Camera is a USB webcam made of software in `camera/src/usbcam.rs`, plugged in by the same driver as the microphone. `cargo run --release -p hush-camera --bin camtest -- fake 60` plugs in a pretend webcam for testing, fed from recorded clips.
+
 The Stream Deck plugin sends commands over the named pipe `hush-control`, which web pages and other computers cannot reach. `src-tauri/src/control.rs` lists the commands.
 
 ## Known limits
 
-- The Hush microphone still uses the USB id 1209:0001, which is shared by test devices. If you have another device with that id, Windows can confuse the two.
+- The Hush microphone and Hush Camera use the USB ids 1209:0001 and 1209:0002, which are shared by test devices. If you have another device with one of them, Windows can confuse the two.
 - The app and its installer are not code signed.
 
 ## Included software

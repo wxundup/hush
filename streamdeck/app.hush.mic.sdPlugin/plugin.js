@@ -6,10 +6,13 @@ const deck = new WebSocket(`ws://127.0.0.1:${arg('-port')}`);
 const send = (event, context, payload) => { if (deck.readyState === 1) deck.send(JSON.stringify({ event, context, payload })); };
 const kind = (action) => action.split('.').pop();
 
+/** Buttons where you pick one from a list, and the list Hush sends for them. */
+const listed = { sound: 'sounds', preset: 'presets', lookpreset: 'looks' }, names = { stopsounds: 'stopSounds', lookpreset: 'lookPreset' };
 const buttons = new Map(); let hush = null, state = null, asked = null, buffer = '';
 const lit = {
   mute: () => state.mute, clean: () => state.clean, voice: () => state.voice, record: () => state.recording,
   talk: () => !state.mute && !state.held, sound: (s) => state.playing.includes(s.id), preset: (s) => state.preset === s.id,
+  cover: () => state.cover, look: () => state.look, blur: () => state.blur, lookpreset: (s) => state.lookPreset === s.id,
 };
 const closed = (k) => `data:image/svg+xml;base64,${fs.readFileSync(path.join(__dirname, 'img', `${k}-closed.svg`)).toString('base64')}`;
 
@@ -19,15 +22,15 @@ function draw(context) {
   set('open', !!state, () => send('setImage', context, state ? {} : { image: closed(b.kind) }));
   if (!state) return;
   if (lit[b.kind]) { const v = lit[b.kind](b.settings) ? 1 : 0; set('state', v, () => send('setState', context, { state: v })); }
-  if (b.kind === 'sound' || b.kind === 'preset') {
-    const name = state[`${b.kind}s`].find((x) => x.id === b.settings.id)?.name ?? (b.settings.id ? 'Gone' : 'Pick one');
+  if (listed[b.kind]) {
+    const name = (state[listed[b.kind]] ?? []).find((x) => x.id === b.settings.id)?.name ?? (b.settings.id ? 'Gone' : 'Pick one');
     set('title', name, () => send('setTitle', context, { title: wrap(name) }));
   }
 }
 /** Keys fit about nine letters a line. */
 function wrap(t) { const out = ['']; for (const w of t.split(/\s+/)) { const l = out[out.length - 1]; if (l && (l + ' ' + w).length > 9) out.push(w); else out[out.length - 1] = l ? `${l} ${w}` : w; } return out.slice(0, 3).map((l) => (l.length > 10 ? l.slice(0, 9) + '\u2026' : l)).join('\n'); }
 const drawAll = () => { for (const c of buttons.keys()) draw(c); };
-function lists(context) { const b = buttons.get(context); if (b) send('sendToPropertyInspector', context, { open: !!state, options: state?.[`${b.kind}s`] ?? [] }); }
+function lists(context) { const b = buttons.get(context); if (b) send('sendToPropertyInspector', context, { open: !!state, options: state?.[listed[b.kind]] ?? [] }); }
 let inspected = null;
 
 function join() {
@@ -47,11 +50,11 @@ function join() {
 
 function press(context, b, desired) {
   if (!hush) return send('showAlert', context);
-  if ((b.kind === 'sound' || b.kind === 'preset') && !b.settings.id) return send('showAlert', context);
+  if (listed[b.kind] && !b.settings.id) return send('showAlert', context);
   // Inside a multi action you choose the state you want, so do nothing when it is already there.
   if (desired !== undefined && lit[b.kind] && state && +!!lit[b.kind](b.settings) === desired) return;
   asked = context;
-  hush.write(JSON.stringify({ act: b.kind === 'stopsounds' ? 'stopSounds' : b.kind, id: b.kind === 'talk' ? 'down' : (b.settings.id ?? '') }) + '\n');
+  hush.write(JSON.stringify({ act: names[b.kind] ?? b.kind, id: b.kind === 'talk' ? 'down' : (b.settings.id ?? '') }) + '\n');
   if (b.kind === 'talk') b.down = true;
 }
 function release(b) {

@@ -165,10 +165,10 @@ export const features: Feature[] = [
 export const byId = Object.fromEntries(features.map((f) => [f.id, f]));
 
 /** Finds features and single settings by name, description or everyday words. */
-export function search(q: string) {
+export function search(q: string, list = features) {
   const w = q.toLowerCase().trim().split(/\s+/).filter(Boolean);
   if (!w.length) return null;
-  return features.map((f) => {
+  return list.map((f) => {
     const top = `${f.name} ${f.about} ${f.words}`.toLowerCase();
     const params = f.params.filter((p) => w.every((x) => `${f.name} ${p.label} ${p.help}`.toLowerCase().includes(x)) && w.some((x) => `${p.label} ${p.help}`.toLowerCase().includes(x)));
     return { f, params, hit: w.every((x) => top.includes(x)) || params.length > 0 };

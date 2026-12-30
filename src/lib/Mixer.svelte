@@ -1,10 +1,10 @@
 <script lang="ts">
   import Icon from './Icon.svelte'; import Row from './Row.svelte'; import Select from './Select.svelte'; import Slider from './Slider.svelte';
-  import { features, groups, search } from './schema'; import { MIC_ONLY, hush } from './state.svelte';
+  import { search } from './schema'; import { MIC_ONLY, hush } from './state.svelte';
   let q = $state(''); let saving = $state(false); let name = $state(''); let find = $state<HTMLInputElement>();
-  const files = $derived(hush.page === 'files'); const shown = (id: string) => !files || !MIC_ONLY.includes(id);
-  const found = $derived(search(q)?.filter((r) => shown(r.f.id)));
-  const options = $derived([...(hush.preset ? [] : [{ value: '', label: files ? 'Tuned to this file' : 'My settings' }]), ...hush.presets.map((p) => ({ value: p.id, label: p.id === hush.presetId && hush.changed ? `${p.name}, changed` : p.name }))]);
+  let { children }: { children?: import('svelte').Snippet } = $props(); const files = $derived(hush.page === 'files'), cam = $derived(hush.page === 'camera'), all = $derived(hush.catalog); const shown = (id: string) => !files || !MIC_ONLY.includes(id);
+  const found = $derived(search(q, all.features)?.filter((r) => shown(r.f.id)));
+  const options = $derived([...(hush.preset ? [] : [{ value: '', label: files ? 'Tuned to this file' : 'My settings' }]), ...hush.presetList.map((p) => ({ value: p.id, label: p.id === hush.presetId && hush.changed ? `${p.name}, changed` : p.name }))]);
   async function store(e: SubmitEvent) { e.preventDefault(); if (await hush.savePreset(name)) saving = false; }
 </script>
 <svelte:window onkeydown={(e) => { if (e.ctrlKey && e.key === 'f') { e.preventDefault(); find?.focus(); find?.select(); } }} />
@@ -13,7 +13,7 @@
     <!-- svelte-ignore a11y_autofocus -->
     <form onsubmit={store}><input class="field" bind:value={name} placeholder="Preset name" aria-label="Preset name" maxlength="40" autofocus onkeydown={(e) => e.key === 'Escape' && (saving = false)} /><button class="btn main" disabled={!name.trim()}>Save</button><button class="btn plain" type="button" onclick={() => (saving = false)}>Cancel</button></form>
   {:else}
-    <Select label="Preset" value={hush.preset?.id ?? ''} {options} change={(v) => { const p = hush.presets.find((p) => p.id === v); if (p) hush.usePreset(p); }} />
+    <Select label="Preset" value={hush.preset?.id ?? ''} {options} change={(v) => { const p = hush.presetList.find((p) => p.id === v); if (p) hush.usePreset(p); }} />
     <button class="btn icon plain" type="button" title="Save as a preset" aria-label="Save as a preset" onclick={() => { name = hush.preset?.mine ? hush.preset.name : ''; saving = true; }}><Icon name="floppy-disk" size={18} /></button>
     {#if hush.preset?.mine}<button class="btn icon plain" type="button" title="Delete this preset" aria-label="Delete this preset" onclick={() => hush.deletePreset(hush.preset!.id)}><Icon name="trash" size={18} /></button>{/if}
     <button class="btn icon plain" type="button" title="Undo (Ctrl+Z)" aria-label="Undo" disabled={!hush.canUndo} onclick={() => hush.undo()}><Icon name="arrow-counter-clockwise" size={18} /></button>
@@ -21,11 +21,12 @@
   <label class="search"><Icon name="magnifying-glass" size={18} /><input type="search" bind:this={find} bind:value={q} placeholder="Find a setting" aria-label="Find a setting" onkeydown={(e) => { if (e.key === 'Escape') q = ''; if (e.key === 'Enter' && found?.[0]) hush.open(found[0].f.id, found[0].params[0]?.key ?? ''); }} /></label>
 </div>
 <div class="strength"><span>Overall strength</span><Slider p={{ key: 's', label: 'Overall strength', help: '', min: 0, max: 1, step: 0.01, unit: '%', percent: true }} compact value={hush.sound.strength} reset={1} change={(v) => hush.setStrength(v)} /></div>
-<div class={['list', { bypass: !files && !hush.live.on }]}>
+<div class={['list', { bypass: cam ? !hush.cam.improve : !files && !hush.live.on }]}>
   {#if found}
-    {#each found as r (r.f.id)}<Row f={r.f} params={r.params} />{:else}<p class="none">Nothing matches “{q}”. Try a word like echo, louder, bass or shouting.</p>{/each}
+    {#each found as r (r.f.id)}<Row f={r.f} params={r.params} />{:else}<p class="none">Nothing matches “{q}”. Try a word like {cam ? 'dark, blurry, zoom or skin' : 'echo, louder, bass or shouting'}.</p>{/each}
   {:else}
-    {#each groups as g (g)}<h3>{g}</h3>{#each features.filter((f) => f.group === g && shown(f.id)) as f (f.id)}<Row {f} />{/each}{/each}
+    {@render children?.()}
+    {#each all.groups as g (g)}<h3>{g}</h3>{#each all.features.filter((f) => f.group === g && shown(f.id)) as f (f.id)}<Row {f} />{/each}{/each}
   {/if}
 </div>
 <style>
@@ -37,4 +38,5 @@
   .list { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 16px; scrollbar-gutter: stable; } h3 { padding: 12px 12px 4px; color: var(--soft); } h3:first-child { padding-top: 4px; }
   .bypass { opacity: 0.55; } .none { padding: 24px 12px; color: var(--soft); }
   @container (max-width: 560px) { .strength { grid-template-columns: 164px minmax(0, 1fr); padding-right: 60px; } .top > :global(.select) { width: 170px; } }
+  @container (max-width: 420px) { .strength { grid-template-columns: 152px minmax(0, 1fr); gap: 8px; padding-right: 56px; } .top > :global(.select) { width: 140px; } }
 </style>

@@ -1,8 +1,8 @@
 <script lang="ts">
-  import Icon from './lib/Icon.svelte'; import Inspector from './lib/Inspector.svelte'; import Board from './lib/Board.svelte'; import FileReport from './lib/FileReport.svelte'; import FileStage from './lib/FileStage.svelte'; import MicCheck from './lib/MicCheck.svelte'; import Mixer from './lib/Mixer.svelte'; import Settings from './lib/Settings.svelte'; import Setup from './lib/Setup.svelte'; import Stage from './lib/Stage.svelte'; import Switch from './lib/Switch.svelte';
+  import Icon from './lib/Icon.svelte'; import Inspector from './lib/Inspector.svelte'; import CameraPage from './lib/CameraPage.svelte'; import Board from './lib/Board.svelte'; import FileReport from './lib/FileReport.svelte'; import FileStage from './lib/FileStage.svelte'; import MicCheck from './lib/MicCheck.svelte'; import Mixer from './lib/Mixer.svelte'; import Settings from './lib/Settings.svelte'; import Setup from './lib/Setup.svelte'; import Stage from './lib/Stage.svelte'; import Switch from './lib/Switch.svelte';
   import { hush } from './lib/state.svelte'; import { clock } from './lib/draw';
   hush.start();
-  const pages = [['sound', 'Voice'], ['files', 'Files'], ['board', 'Soundboard'], ['devices', 'Devices'], ['settings', 'Settings']] as const;
+  const pages = [['sound', 'Voice'], ['camera', 'Camera'], ['files', 'Files'], ['board', 'Soundboard'], ['devices', 'Devices'], ['settings', 'Settings']] as const;
   function key(e: KeyboardEvent) {
     const t = e.target as HTMLElement; const typing = t instanceof HTMLInputElement && t.type !== 'range';
     if (e.ctrlKey && e.key.toLowerCase() === 'z' && !typing) { e.preventDefault(); hush.undo(); }
@@ -18,13 +18,15 @@
     {#if hush.frame?.mutedTalk}<span class="live" role="status">You are muted</span>{:else if hush.frame?.file != null}<button class="btn rec" type="button" onclick={() => hush.act('record')}><Icon name="stop" size={18} />Recording {clock(hush.frame.file)}</button>{/if}
     {#if hush.update.version}<button class="btn" type="button" onclick={() => hush.showUpdates()}><Icon name="arrow-circle-up" size={18} />{hush.update.state === 'loading' ? `Updating ${Math.round(hush.update.progress * 100)}%` : 'Update'}</button>{/if}
     <button class={['btn mute', { muted: hush.live.mute }]} type="button" aria-pressed={hush.live.mute} onclick={() => hush.setMute(!hush.live.mute)}><Icon name={hush.live.mute ? 'microphone-slash' : 'microphone'} size={18} />{hush.live.mute ? 'Muted' : 'Mute'}</button>
-    {#if hush.page !== 'files'}<span class="master"><span>{hush.live.on ? 'Cleaning on' : 'Cleaning off'}</span><Switch big on={hush.live.on} label="Clean my mic" change={(v) => hush.setOn(v)} /></span>{/if}
+    {#if hush.page === 'camera'}<span class="master"><span>{hush.cam.improve ? 'Look on' : 'Look off'}</span><Switch big on={hush.cam.improve} label="Improve my picture" change={(v) => hush.setCamera({ improve: v })} /></span>
+    {:else if hush.page !== 'files'}<span class="master"><span>{hush.live.on ? 'Cleaning on' : 'Cleaning off'}</span><Switch big on={hush.live.on} label="Clean my mic" change={(v) => hush.setOn(v)} /></span>{/if}
   </header>
   {#if hush.page === 'files' && !hush.files.length}<div class="other"><FileStage /></div>
   {:else if hush.page === 'sound' || hush.page === 'files'}
     {#if hush.page === 'files'}<FileStage />{:else}<Setup /><Stage />{/if}
     <div class="body"><section class="mixer" aria-label="All settings" inert={hush.page === 'files' && !hush.item?.report}><Mixer /></section>
       <aside aria-label="Details">{#if hush.page === 'files' && (!hush.feature || !hush.item?.report)}<FileReport />{:else if hush.feature}<Inspector />{:else}<MicCheck />{/if}</aside></div>
+  {:else if hush.page === 'camera'}<CameraPage />
   {:else if hush.page === 'board'}<div class="other"><Board /></div>
   {:else}<div class="other"><Settings page={hush.page} /></div>{/if}
 </main>

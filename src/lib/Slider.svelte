@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Param } from './schema';
   type Num = Extract<Param, { min: number }>;
-  let { p, value, reset, change, compact = false, off = false, name }: { p: Num; value: number; reset?: number; change: (v: number) => void; compact?: boolean; off?: boolean; name?: string } = $props();
+  let { p, value, reset, change, compact = false, off = false, name, show }: { p: Num; value: number; reset?: number; change: (v: number) => void; compact?: boolean; off?: boolean; name?: string; show?: (v: number) => string } = $props();
   const id = $props.id();
   // Frequencies and times feel even on a logarithmic track.
   const to = (v: number) => (p.log ? Math.log(v / p.min) / Math.log(p.max / p.min) : (v - p.min) / (p.max - p.min));
@@ -20,12 +20,12 @@
   }
 </script>
 <div class={['slider', { compact, off }]}>
-  <input class="range" type="range" min="0" max="1" step="0.0005" value={to(value)} aria-label={name ?? p.label} aria-valuetext="{shown} {p.unit}" title={reset !== undefined ? 'Double-click to reset' : undefined}
+  <input class="range" type="range" min="0" max="1" step="0.0005" value={to(value)} aria-label={name ?? p.label} aria-valuetext={show ? show(value) : `${shown} ${p.unit}`} title={reset !== undefined ? 'Double-click to reset' : undefined}
     style="--at:{to(value)}" oninput={(e) => change(from(+e.currentTarget.value))} onkeydown={key} onclick={(e) => e.stopPropagation()} ondblclick={() => reset !== undefined && change(reset)} />
   {#if reset !== undefined && !compact}<i class="mark" style="--at:{to(reset)}"></i>{/if}
-  <label class="value" for="{id}-n"><input id="{id}-n" type="text" inputmode="decimal" value={typing ?? shown.replace('-', '\u2212')} aria-label="{name ?? p.label} value" size="4"
+  {#if show}<span class="value said">{show(value)}</span>{:else}<label class="value" for="{id}-n"><input id="{id}-n" type="text" inputmode="decimal" value={typing ?? shown.replace('-', '\u2212')} aria-label="{name ?? p.label} value" size="4"
       onclick={(e) => e.stopPropagation()} onfocus={(e) => { typing = shown; requestAnimationFrame(() => (e.target as HTMLInputElement).select()); }} oninput={(e) => (typing = e.currentTarget.value)} onblur={commit}
-      onkeydown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') { typing = null; e.currentTarget.blur(); } }} /><span>{p.unit}</span></label>
+      onkeydown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') { typing = null; e.currentTarget.blur(); } }} /><span>{p.unit}</span></label>{/if}
 </div>
 <style>
   .slider { position: relative; display: grid; grid-template-columns: 1fr 92px; align-items: center; gap: 12px; }
@@ -42,5 +42,7 @@
   .value input { width: 5ch; padding: 3px 4px; border: 0; border-radius: 4px; background: none; color: var(--ink); font: inherit; font-weight: 550; text-align: right; }
   .value input:hover, .value input:focus { background: var(--raised); }
   .value span { min-width: 2.2ch; font-size: 13px; }
+  .said { padding-right: 4px; cursor: default; color: var(--ink); font-weight: 550; }
   .off { opacity: 0.45; }
+  @container (max-width: 420px) { .compact { grid-template-columns: 1fr 58px; gap: 4px; } .compact .value input { width: 4.2ch; padding-inline: 2px; } .compact .value span { min-width: 1.4ch; } }
 </style>

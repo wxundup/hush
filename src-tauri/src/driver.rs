@@ -1,4 +1,4 @@
-//! Plugs the Hush microphone into Windows through the Microsoft-signed usbip-win2 driver.
+//! Plugs the Hush microphone and camera into Windows through the Microsoft-signed usbip-win2 driver.
 use anyhow::{Context, Result, bail};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
@@ -38,9 +38,9 @@ pub fn install(setup: &Path) -> Result<bool> {
 }
 
 /// Connects the virtual cable. Quick and silent; the server is Hush itself on this computer.
-pub fn attach(port: u16) -> Result<()> {
+pub fn attach(port: u16, bus: &str) -> Result<()> {
     let t = tool().context("the driver is not installed")?;
-    let out = Command::new(t).args(["-t", &port.to_string(), "attach", "-r", "127.0.0.1", "-b", hush_engine::usbmic::BUS_ID, "--once", "--receive-mode", "low-latency"]).creation_flags(NO_WINDOW).output()?;
+    let out = Command::new(t).args(["-t", &port.to_string(), "attach", "-r", "127.0.0.1", "-b", bus, "--once", "--receive-mode", "low-latency"]).creation_flags(NO_WINDOW).output()?;
     if !out.status.success() { bail!("{}", String::from_utf8_lossy(&out.stderr).trim().lines().last().unwrap_or("the driver refused the connection").to_string()); }
     Ok(())
 }
