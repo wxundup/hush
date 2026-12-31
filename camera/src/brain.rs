@@ -62,7 +62,7 @@ impl Brain {
             gain: [g[0], g[1], g[2], (on(l.color.on, l.color.contrast) * 0.6 + gr.4 * ga).clamp(-0.6, 1.0)], b: [blur * blur.sqrt() * out.1 as f32 * 0.055, l.blur.glow, if near.is_some() { l.blur.depth } else { 0.0 }, l.blur.edge],
             c: [1.0 - 0.75 * on(l.room.on, l.room.dim) * room, on(l.room.on, l.room.color) * room, 0.9 * on(l.light.on, l.light.face) * room, on(l.color.on, l.color.saturation)],
             shadow: [gr.1[0] * ga, gr.1[1] * ga, gr.1[2] * ga, gr.5 * ga], high: [gr.2[0] * ga, gr.2[1] * ga, gr.2[2] * ga, 1.0 + (gr.3 - 1.0) * ga],
-            lens: [on(l.lens.on, l.lens.bloom) * 0.35, on(l.lens.on, l.lens.vignette), on(l.lens.on, l.lens.grain), (self.frame % 997) as f32], d: [near.unwrap_or(0.0), room, near.is_some() as u8 as f32, 0.0], e: [l.mirror as u8 as f32, 0.0, 0.0, 1.0] }
+            lens: [on(l.lens.on, l.lens.bloom) * 0.35, on(l.lens.on, l.lens.vignette), on(l.lens.on, l.lens.grain), (self.frame % 997) as f32], d: [near.unwrap_or(0.0), room, near.is_some() as u8 as f32, 0.0], e: [l.mirror as u8 as f32, 0.0, 0.0, 1.0], ..Default::default() }
     }
     pub fn view(&self) -> [f32; 4] { self.view }
 }

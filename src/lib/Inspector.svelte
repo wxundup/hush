@@ -1,6 +1,6 @@
 <script lang="ts">
   import Choice from './Choice.svelte'; import Icon from './Icon.svelte'; import Slider from './Slider.svelte'; import Pitch from './Pitch.svelte'; import Select from './Select.svelte'; import Spectrum from './Spectrum.svelte'; import Switch from './Switch.svelte'; import Trace from './Trace.svelte';
-  import { smoothing } from './look'; import { MIC_ONLY, hush } from './state.svelte';
+  import { redrawing, smoothing } from './look'; import { MIC_ONLY, hush } from './state.svelte';
   const f = $derived(hush.feature!); const s = $derived(hush.sound[f.id]); const d = $derived(hush.base[f.id]);
   const off = $derived(!f.always && !s.on);
   const changed = $derived(f.params.some((p) => { const a = s[p.key], b = d[p.key]; return typeof a === 'number' ? Math.abs(a - b) > 1e-3 * Math.max(1, Math.abs(b)) : a !== b; }));
@@ -14,6 +14,7 @@
 </header>
 <p class="about">{f.about}</p>
 {#if f.id === 'smooth' && s.on}<p role="status">{smoothing(hush.cam)}</p>{/if}
+{#if f.id === 'face' && s.on}<p role="status">{redrawing(hush.cam)}</p>{/if}
 {#key f.id}{#if f.view === 'trace'}<Trace name={f.trace!} />{:else if f.view === 'pitch'}<Pitch />{:else if f.view !== 'none'}<Spectrum id={f.id} />{/if}{/key}
 {#if f.picks}<div class="picks">{#each f.picks as p (p.label)}<button class={['btn', { lit: !off && Object.entries(p.set).every(([k, v]) => Math.abs(s[k] - v) < 0.01) }]} type="button" onclick={() => hush.pick(f.id, p.set)}>{p.label}</button>{/each}</div>{/if}
 <div class="params" bind:this={list}>

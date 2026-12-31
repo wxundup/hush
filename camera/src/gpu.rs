@@ -1,6 +1,6 @@
 //! Runs the picture path on the graphics card. One `Gpu` per app, one `Path` per camera size.
-use anyhow::{Context, Result, anyhow};
-use std::{borrow::Cow, collections::HashMap, sync::Arc, time::Duration};
+use anyhow::{Result, anyhow};
+use std::{borrow::Cow, collections::HashMap, sync::{Arc, Mutex, mpsc}, time::Duration};
 use wgpu::*;
 
 pub const PERSON: (u32, u32) = (512, 288);
@@ -16,7 +16,7 @@ impl Input { pub fn bytes(self, w: u32, h: u32) -> usize { let n = (w * h) as us
 /// Matches `P` in the shader.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, bytemuck::Pod, bytemuck::Zeroable)]
-pub struct Params { pub src: [f32; 2], pub out: [f32; 2], pub view: [f32; 4], pub noise: [f32; 4], pub a: [f32; 4], pub gain: [f32; 4], pub b: [f32; 4], pub c: [f32; 4], pub shadow: [f32; 4], pub high: [f32; 4], pub lens: [f32; 4], pub d: [f32; 4], pub e: [f32; 4] }
+pub struct Params { pub src: [f32; 2], pub out: [f32; 2], pub view: [f32; 4], pub noise: [f32; 4], pub a: [f32; 4], pub gain: [f32; 4], pub b: [f32; 4], pub c: [f32; 4], pub shadow: [f32; 4], pub high: [f32; 4], pub lens: [f32; 4], pub d: [f32; 4], pub e: [f32; 4], pub face: [f32; 4], pub more: [f32; 4] }
 
 struct Pass { pipe: ComputePipeline, layout: BindGroupLayout, inputs: usize, buffer: u32 }
 pub struct Gpu { pub device: Device, pub queue: Queue, pub name: String, samp: Sampler, passes: HashMap<&'static str, Pass> }
@@ -28,7 +28,7 @@ const PASSES: &[Row] = &[
     ("shrink", "shrink", 1, 0, &[]), ("flow16", "flow", 3, 0, &[("STEP", 16.0), ("MODE", 0.0)]), ("flow8", "flow", 3, 0, &[("STEP", 8.0), ("MODE", 1.0)]), ("flow4", "flow", 3, 0, &[("STEP", 4.0), ("MODE", 1.0)]), ("polish", "polish", 3, 0, &[]), ("follow1", "follow", 2, 0, &[("STEP", 2.0)]), ("follow2", "follow", 2, 0, &[("STEP", 1.0)]), ("verify", "verify", 3, 0, &[]),
     ("temporal", "temporal", 3, 0, &[]), ("spatial1", "spatial", 1, 0, &[("STEP", 1.0), ("MODE", 0.0)]), ("spatial2", "spatial", 1, 0, &[("STEP", 2.0), ("MODE", 1.0)]),
     ("stats", "stats", 2, 9, &[]), ("person", "small", 1, 9, &[("MODE", 0.0)]), ("depth", "small", 1, 9, &[("MODE", 1.0)]),
-    ("outline", "outline", 2, 0, &[]), ("enlarge", "enlarge", 1, 0, &[]), ("detail", "detail", 2, 0, &[]), ("behind", "behind", 3, 0, &[]), ("bokeh", "bokeh", 1, 0, &[]), ("settle", "settle", 1, 0, &[]),
+    ("outline", "outline", 2, 0, &[]), ("crop", "crop", 1, 8, &[]), ("enlarge", "enlarge", 2, 0, &[]), ("detail", "detail", 2, 0, &[]), ("behind", "behind", 3, 0, &[]), ("bokeh", "bokeh", 1, 0, &[]), ("settle", "settle", 1, 0, &[]),
     ("bright", "bloom", 1, 0, &[("MODE", 0.0)]), ("bloom1", "bloom", 1, 0, &[("MODE", 1.0), ("STEP", 1.5)]), ("bloom2", "bloom", 1, 0, &[("MODE", 1.0), ("STEP", 4.0)]),
     ("finish", "finish", 4, 0, &[]), ("between", "between", 3, 0, &[]), ("nv12", "nv12", 1, 8, &[]), ("yuy2", "yuy2", 1, 8, &[]), ("preview", "preview", 2, 8, &[]), ("paint", "paint", 2, 0, &[]), ("rgb24", "rgb24", 2, 8, &[]),
 ];
@@ -38,7 +38,7 @@ impl Gpu {
         let mut d = InstanceDescriptor::new_without_display_handle(); d.backends = Backends::DX12; let instance = Instance::new(d);
         let adapter = pollster::block_on(instance.request_adapter(&RequestAdapterOptions { power_preference: PowerPreference::HighPerformance, ..Default::default() })).map_err(|e| anyhow!("Hush needs a graphics card that supports DirectX 12: {e}"))?;
         let info = adapter.get_info(); 
-        let (device, queue) = pollster::block_on(adapter.request_device(&DeviceDescriptor { label: Some("hush camera"), required_limits: adapter.limits(), memory_hints: MemoryHints::MemoryUsage, ..Default::default() }))?;
+        let (device, queue) = pollster::block_on(adapter.request_device(&DeviceDescriptor { label: Some("hush camera"), required_limits: adapter.limits(), memory_hints: /* Small blocks would mean new memory for every picture, 9 ms more at 1080p. */ MemoryHints::Performance, ..Default::default() }))?;
         let module = device.create_shader_module(ShaderModuleDescriptor { label: Some("camera"), source: ShaderSource::Wgsl(match std::env::var("HUSH_SHADER") { Ok(f) if cfg!(debug_assertions) || cfg!(feature = "tuning") => Cow::Owned(std::fs::read_to_string(f)?), _ => Cow::Borrowed(include_str!("shader.wgsl")) }) });
         let samp = device.create_sampler(&SamplerDescriptor { mag_filter: FilterMode::Linear, min_filter: FilterMode::Linear, ..Default::default() });
         // Compiling is slow and each pass stands alone, so they all go at once.
@@ -81,20 +81,28 @@ pub type Laid<'a> = (&'a Picture, [f32; 4], f32);
 
 struct Tex { t: Texture, v: TextureView, w: u32, h: u32 }
 /// Results on the card, and the copy the processor can read.
-struct Out { store: Buffer, read: Buffer, size: u64 }
+struct Out { store: Buffer, read: Buffer, size: u64, ready: (mpsc::Sender<bool>, Mutex<mpsc::Receiver<bool>>) }
 impl Out {
-    fn new(g: &Gpu, size: u64) -> Self { let size = size.next_multiple_of(4); let b = |usage| g.device.create_buffer(&BufferDescriptor { label: None, size, usage, mapped_at_creation: false }); Self { store: b(BufferUsages::STORAGE | BufferUsages::COPY_SRC), read: b(BufferUsages::MAP_READ | BufferUsages::COPY_DST), size } }
+    fn new(g: &Gpu, size: u64) -> Self { let size = size.next_multiple_of(4); let b = |usage| g.device.create_buffer(&BufferDescriptor { label: None, size, usage, mapped_at_creation: false }); Self { store: b(BufferUsages::STORAGE | BufferUsages::COPY_SRC), read: b(BufferUsages::MAP_READ | BufferUsages::COPY_DST), size, ready: { let (a, b) = mpsc::channel(); (a, Mutex::new(b)) } } }
     fn fetch(&self, e: &mut CommandEncoder) { e.copy_buffer_to_buffer(&self.store, 0, &self.read, 0, self.size); }
-    fn ask(&self) { self.read.map_async(MapMode::Read, .., |_| {}); }
-    fn take<T>(&self, f: impl FnOnce(&[u8]) -> T) -> Result<T> { let r = { let v = self.read.get_mapped_range(..).map_err(|e| anyhow!("{e}"))?; f(&v) }; self.read.unmap(); Ok(r) }
+    fn ask(&self) { let t = self.ready.0.clone(); self.read.map_async(MapMode::Read, .., move |r| { let _ = t.send(r.is_ok()); }); }
+    /// Two threads wait for the card, and either of them may be the one that hears this buffer is ready.
+    fn take<T>(&self, f: impl FnOnce(&[u8]) -> T) -> Result<T> { if !self.ready.1.lock().unwrap().recv_timeout(Duration::from_secs(5)).unwrap_or(false) { return Err(anyhow!("the graphics card did not hand back the picture")); } let r = { let v = self.read.get_mapped_range(..).map_err(|e| anyhow!("{e}"))?; f(&v) }; self.read.unmap(); Ok(r) }
 }
+
+/// A finished picture on its way back from the graphics card. Can be waited for on another thread while the next one is made.
+pub struct Parcel { g: Arc<Gpu>, out: Arc<Out> }
+impl Parcel {
+    /// Takes a buffer nobody is waiting for any more, or makes one.
+    fn free(g: &Gpu, pool: &mut Vec<Arc<Out>>, size: u32) -> Arc<Out> { pool.retain(|o| o.size == size as u64); if let Some(o) = pool.iter().find(|o| Arc::strong_count(o) == 1) { return o.clone(); } let o = Arc::new(Out::new(g, size as u64)); pool.push(o.clone()); o }
+    pub fn open(self, into: &mut Vec<u8>) -> Result<()> { self.g.wait()?; self.out.take(|b| { into.clear(); into.extend_from_slice(b); }) } }
 
 pub struct Read { pub stats: Vec<f32>, pub person: Option<Vec<f32>>, pub depth: Option<Vec<f32>> }
 
 pub struct Path {
     g: Arc<Gpu>, pub input: Input, pub src: (u32, u32), pub out: (u32, u32), first: bool, pub flip: usize, pub colors: crate::capture::Colors,
-    up: [Tex; 3], raw: [Tex; 2], hist: [Tex; 2], now: [Tex; 4], before: [Tex; 4], flow: [Tex; 6], c1: Tex, clean: Tex, rough: Tex, deep: Tex, outline: Tex, big: Tex, sharp: Tex, behind: Tex, bokeh: Tex, room: Tex, bloom: [Tex; 3], done: [Tex; 2], mid: Tex, over: [Tex; 2], top: Option<usize>,
-    stats: Out, person: Out, depth: Out, send: Option<(crate::usbcam::Pixel, u32, u32, Out)>, show: Option<(u32, u32, Out)>, reads: Vec<(u32, u32, Out)>, params: Params,
+    up: [Tex; 3], raw: [Tex; 2], hist: [Tex; 2], now: [Tex; 4], before: [Tex; 4], flow: [Tex; 6], c1: Tex, clean: Tex, rough: Tex, deep: Tex, outline: Tex, big: Tex, sharp: Tex, behind: Tex, bokeh: Tex, room: Tex, bloom: [Tex; 3], done: [Tex; 2], mid: Tex, over: [Tex; 2], top: Option<usize>, drawn: Tex, cut: Option<((u32, u32), Out)>, face: ([f32; 4], f32),
+    stats: Out, person: Out, depth: Out, send: Vec<Arc<Out>>, show: Vec<Arc<Out>>, reads: Vec<(u32, u32, Out)>, params: Params,
 }
 impl Path {
     pub fn new(g: Arc<Gpu>, input: Input, src: (u32, u32), out: (u32, u32)) -> Self {
@@ -103,8 +111,8 @@ impl Path {
         let up = match input { Input::Rgba => [g.texture(w, h, four), none(), none()], Input::Nv12 => [g.texture(w, h, byte), g.texture(w / 2, h / 2, two), none()], Input::Yuy2 => [g.texture(w / 2, h, four), none(), none()], Input::Planes(a, b) => [g.texture(w, h, byte), g.texture(a, b, byte), g.texture(a, b, byte)] };
         Self { up, raw: [g.half(w, h), g.half(w, h)], hist: [g.half(w, h), g.half(w, h)], now: pyramid(), before: pyramid(), flow: [level(16), level(8), level(4), level(4), level(4), level(4)], c1: g.half(w, h), clean: g.half(w, h),
             rough: g.texture(PERSON.0, PERSON.1, TextureFormat::R8Unorm), deep: g.texture(DEPTH.0, DEPTH.1, TextureFormat::R8Unorm), outline: g.half(w.min(1280), h.min(1280 * h / w)), big: g.half(ow, oh), sharp: g.half(ow, oh), behind: g.half(ow / 2, oh / 2), bokeh: g.half(ow / 2, oh / 2), room: g.half(ow / 2, oh / 2),
-            bloom: [g.half(ow / 8, oh / 8), g.half(ow / 8, oh / 8), g.half(ow / 8, oh / 8)], done: [g.half(ow, oh), g.half(ow, oh)], mid: g.half(ow, oh), over: [g.half(1, 1), g.half(1, 1)], top: None,
-            stats: Out::new(&g, (TILES.0 * TILES.1 * 24) as u64), person: Out::new(&g, PERSON.0 as u64 * PERSON.1 as u64 * 12), depth: Out::new(&g, DEPTH.0 as u64 * DEPTH.1 as u64 * 12), send: None, show: None, reads: vec![], params: Params::default(), first: true, flip: 0, colors: Default::default(), g, input, src, out }
+            bloom: [g.half(ow / 8, oh / 8), g.half(ow / 8, oh / 8), g.half(ow / 8, oh / 8)], done: [g.half(ow, oh), g.half(ow, oh)], mid: g.half(ow, oh), over: [g.half(1, 1), g.half(1, 1)], top: None, drawn: g.texture(1, 1, TextureFormat::R16Float), cut: None, face: ([0.0; 4], 0.0),
+            stats: Out::new(&g, (TILES.0 * TILES.1 * 24) as u64), person: Out::new(&g, PERSON.0 as u64 * PERSON.1 as u64 * 12), depth: Out::new(&g, DEPTH.0 as u64 * DEPTH.1 as u64 * 12), send: vec![], show: vec![], reads: vec![], params: Params::default(), first: true, flip: 0, colors: Default::default(), g, input, src, out }
     }
     fn run(&self, e: &mut CommandEncoder, name: &'static str, uni: &Buffer, inputs: &[&Tex], out: &Tex) { self.go(e, name, uni, inputs, BindingResource::TextureView(&out.v), out.w, out.h) }
     fn go(&self, e: &mut CommandEncoder, name: &'static str, uni: &Buffer, inputs: &[&Tex], out: BindingResource, w: u32, h: u32) {
@@ -142,13 +150,23 @@ impl Path {
     }
     pub fn set_person(&self, m: &[u8]) { self.g.upload(&self.rough, m, 1); }
     pub fn set_depth(&self, m: &[u8]) { self.g.upload(&self.deep, m, 1); }
+    /// The part of the cleaned picture with the face, for the model that draws it: three planes of `n`.
+    pub fn crop<T>(&mut self, at: [f32; 4], n: (u32, u32), f: impl FnOnce(&[crate::face::Half]) -> T) -> Result<T> {
+        if self.cut.as_ref().is_none_or(|c| c.0 != n) { self.cut = Some((n, Out::new(&self.g, (n.0 * n.1 * 6) as u64))); } let o = &self.cut.as_ref().unwrap().1; let (w, h) = (self.src.0 as f32, self.src.1 as f32);
+        let u = self.g.uniform(&Params { out: [n.0 as f32, n.1 as f32], view: [at[0] / w, at[1] / h, at[2] / w, at[3] / h], a: [(at[2] / n.0 as f32 - 0.01).ceil().max(1.0), 0.0, 0.0, 0.0], ..Default::default() }); let mut e = self.g.device.create_command_encoder(&Default::default());
+        self.go(&mut e, "crop", &u, &[&self.clean], o.store.as_entire_binding(), n.0 / 2, n.1); o.fetch(&mut e); self.g.queue.submit([e.finish()]); o.ask(); self.g.wait()?; o.take(|b| f(bytemuck::cast_slice(b)))
+    }
+    /// The same part, drawn again at twice the size, and how much of it to show in the next `finish`.
+    pub fn set_face(&mut self, at: [f32; 4], n: (u32, u32), x: &[crate::face::Half], weight: f32) {
+        if (self.drawn.w, self.drawn.h) != (2 * n.0, 6 * n.1) { self.drawn = self.g.texture(2 * n.0, 6 * n.1, TextureFormat::R16Float); } self.g.upload(&self.drawn, bytemuck::cast_slice(x), 2); let (w, h) = (self.src.0 as f32, self.src.1 as f32); self.face = ([at[0] / w, at[1] / h, at[2] / w, at[3] / h], weight);
+    }
     /// Second half: outline, enlarge, sharpen, lens and color.
     pub fn finish(&mut self, p: &Params) {
         self.top = None;
-        let keep = self.params; self.params = *p; self.params.src = keep.src; self.params.out = keep.out; self.params.e[1] = keep.e[1]; self.params.e[2] = keep.e[2];
+        let keep = self.params; self.params = *p; self.params.src = keep.src; self.params.out = keep.out; self.params.e[1] = keep.e[1]; self.params.e[2] = keep.e[2]; let (at, weight) = std::mem::take(&mut self.face); self.params.face = at; self.params.more[0] = weight;
         let u = self.g.uniform(&self.params); let mut e = self.g.device.create_command_encoder(&Default::default()); let p = &self.params;
         if p.d[1] > 0.5 { self.run(&mut e, "outline", &u, &[&self.clean, &self.rough], &self.outline); }
-        self.run(&mut e, "enlarge", &u, &[&self.clean], &self.big); self.run(&mut e, "detail", &u, &[&self.big, &self.outline], &self.sharp);
+        self.run(&mut e, "enlarge", &u, &[&self.clean, &self.drawn], &self.big); self.run(&mut e, "detail", &u, &[&self.big, &self.outline], &self.sharp);
         if p.b[0] > 0.5 { self.run(&mut e, "behind", &u, &[&self.big, &self.outline, &self.deep], &self.behind); self.run(&mut e, "bokeh", &u, &[&self.behind], &self.bokeh); self.run(&mut e, "settle", &u, &[&self.bokeh], &self.room); }
         if p.lens[0] > 0.0 { self.run(&mut e, "bright", &u, &[&self.big], &self.bloom[0]); self.run(&mut e, "bloom1", &u, &[&self.bloom[0]], &self.bloom[1]); self.run(&mut e, "bloom2", &u, &[&self.bloom[1]], &self.bloom[2]); }
         self.run(&mut e, "finish", &u, &[&self.sharp, &self.outline, &self.room, &self.bloom[2]], &self.done[self.flip]);
@@ -176,16 +194,15 @@ impl Path {
     }
     fn from(&self, mid: bool) -> &Tex { if let Some(k) = self.top { &self.over[k] } else if mid { &self.mid } else { &self.done[self.flip] } }
     /// Turns the finished picture into what the other app asked for.
-    pub fn export(&mut self, mid: bool, pixel: crate::usbcam::Pixel, w: u32, h: u32, out: &mut Vec<u8>) -> Result<()> {
+    pub fn export(&mut self, mid: bool, pixel: crate::usbcam::Pixel, w: u32, h: u32, out: &mut Vec<u8>) -> Result<()> { self.ship(mid, pixel, w, h).open(out) }
+    pub fn ship(&mut self, mid: bool, pixel: crate::usbcam::Pixel, w: u32, h: u32) -> Parcel {
         use crate::usbcam::Pixel::*; let (name, bytes, across) = match pixel { Yuy2 => ("yuy2", w * h * 2, w / 2), _ => ("nv12", w * h * 3 / 2, w / 4) };
-        if self.send.as_ref().is_none_or(|s| (s.0, s.1, s.2) != (pixel, w, h)) { self.send = Some((pixel, w, h, Out::new(&self.g, bytes as u64))); }
-        let o = &self.send.as_ref().unwrap().3; let mut p = self.params; p.out = [w as f32, h as f32]; let u = self.g.uniform(&p); let mut e = self.g.device.create_command_encoder(&Default::default());
-        self.go(&mut e, name, &u, &[self.from(mid)], o.store.as_entire_binding(), across, h); o.fetch(&mut e); self.g.queue.submit([e.finish()]); o.ask(); self.g.wait()?; o.take(|b| { out.clear(); out.extend_from_slice(b); })
+        let o = Parcel::free(&self.g, &mut self.send, bytes); let mut p = self.params; p.out = [w as f32, h as f32]; let u = self.g.uniform(&p); let mut e = self.g.device.create_command_encoder(&Default::default());
+        self.go(&mut e, name, &u, &[self.from(mid)], o.store.as_entire_binding(), across, h); o.fetch(&mut e); self.g.queue.submit([e.finish()]); o.ask(); Parcel { g: self.g.clone(), out: o }
     }
     /// RGBA for the window. Left of `wipe` shows the untouched camera.
-    pub fn preview(&mut self, mid: bool, w: u32, h: u32, wipe: f32) -> Result<Vec<u8>> {
-        if self.show.as_ref().is_none_or(|s| (s.0, s.1) != (w, h)) { self.show = Some((w, h, Out::new(&self.g, (w * h * 4) as u64))); }
-        let o = &self.show.as_ref().context("no preview")?.2; let mut p = self.params; p.out = [w as f32, h as f32]; p.d[3] = wipe; let u = self.g.uniform(&p); let mut e = self.g.device.create_command_encoder(&Default::default());
-        self.go(&mut e, "preview", &u, &[self.from(mid), &self.raw[self.flip]], o.store.as_entire_binding(), w, h); o.fetch(&mut e); self.g.queue.submit([e.finish()]); o.ask(); self.g.wait()?; o.take(|b| b.to_vec())
+    pub fn preview(&mut self, mid: bool, w: u32, h: u32, wipe: f32) -> Parcel {
+        let o = Parcel::free(&self.g, &mut self.show, w * h * 4); let mut p = self.params; p.out = [w as f32, h as f32]; p.d[3] = wipe; let u = self.g.uniform(&p); let mut e = self.g.device.create_command_encoder(&Default::default());
+        self.go(&mut e, "preview", &u, &[self.from(mid), &self.raw[self.flip]], o.store.as_entire_binding(), w, h); o.fetch(&mut e); self.g.queue.submit([e.finish()]); o.ask(); Parcel { g: self.g.clone(), out: o }
     }
 }

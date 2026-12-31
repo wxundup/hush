@@ -27,6 +27,8 @@ gh('DPDFNet models by Ceva (Apache-2.0) https://github.com/ceva-ip/DPDFNet','cev
 gh('usbip-win2 0.9.8.1 (BSD-2-Clause) https://github.com/vadimgrn/usbip-win2','vadimgrn/usbip-win2','LICENSE.txt')
 gh('MODNet (Apache-2.0) https://github.com/ZHKKKe/MODNet','ZHKKKe/MODNet','LICENSE')
 gh('Depth Anything V2 Small (Apache-2.0) https://github.com/DepthAnything/Depth-Anything-V2','DepthAnything/Depth-Anything-V2','LICENSE')
+for f in('LICENSE','NOTICE'): gh(f'2xLiveActionV1_SPAN {f.lower()} (Apache-2.0) https://github.com/jcj83429/upscaling','jcj83429/upscaling','2xLiveActionV1_SPAN/'+f)
+gh('YuNet (MIT) https://github.com/opencv/opencv_zoo','opencv/opencv_zoo','models/face_detection_yunet/LICENSE')
 import io,urllib.request,zipfile
 with zipfile.ZipFile(io.BytesIO(urllib.request.urlopen('https://www.nuget.org/api/v2/package/Microsoft.AI.DirectML/1.15.4',timeout=60).read())) as z:
     for n in z.namelist():

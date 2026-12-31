@@ -8,6 +8,8 @@
 | [ONNX Runtime](https://onnxruntime.ai) through [ort](https://github.com/pykeio/ort) | Running the noise and camera models | MIT |
 | [MODNet](https://github.com/ZHKKKe/MODNet) by Zhanghan Ke and others, converted to half precision | Finding you in the camera picture | Apache 2.0 |
 | [Depth Anything V2 Small](https://github.com/DepthAnything/Depth-Anything-V2), converted to half precision | How far away things are, for the background blur | Apache 2.0 |
+| [2xLiveActionV1_SPAN](https://github.com/jcj83429/upscaling/tree/main/2xLiveActionV1_SPAN) by jcj83429, converted to half precision | Drawing your face in 4K | Apache 2.0 |
+| [YuNet](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet) by Shiqi Yu and others | Finding your face for 4K | MIT |
 | Microsoft DirectML, unmodified | Running the camera models on the graphics card | Microsoft DirectML license terms |
 | [wgpu](https://github.com/gfx-rs/wgpu) | Camera picture processing on the graphics card | MIT or Apache 2.0 |
 | [zune-jpeg](https://github.com/etemesi254/zune-image), [jpeg-encoder](https://github.com/vstroebel/jpeg-encoder) | Unpacking webcam pictures, and the preview | MIT, Apache 2.0 or Zlib |

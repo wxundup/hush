@@ -1,12 +1,10 @@
 //! The running camera: opens the real one only while someone is looking, improves it, and feeds the Hush camera.
-use crate::{OWN, brain::Reading, capture::{self, Cam, Device, Dial, Found, Kind, Mode, Picture}, gpu::{Gpu, Picture as Art}, hardware::{self, Known, Sheet}, look::Look, seer::Seer, studio::Studio, tools::{self, Tool, Tools}, usbcam::*};
+use crate::{OWN, OWN_TEST, brain::Reading, face::{Doing, Face}, capture::{self, Cam, Device, Dial, Found, Kind, Mode, Picture}, gpu::{Gpu, Parcel, Picture as Art}, hardware::{self, Known, Sheet}, look::Look, seer::Seer, studio::Studio, tools::{self, Tool, Tools}, usbcam::*};
 use anyhow::{Result, anyhow};
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
-use std::{collections::{BTreeMap, HashMap, VecDeque}, sync::{Arc, Condvar, atomic::{AtomicBool, AtomicU64, Ordering::*}}, thread, time::{Duration, Instant}};
+use std::{collections::{BTreeMap, HashMap, VecDeque}, sync::{Arc, Condvar, atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering::*}, mpsc}, thread, time::{Duration, Instant}};
 
-pub const BUS_ID: &str = "1-2";
-pub const NAME: &str = "Hush Camera";
 
 /// How one physical camera is driven. Kept per model, so it survives another USB port.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -46,7 +44,8 @@ pub enum Phase { #[default] Idle, Starting, Live, Testing, Missing, Failed }
 pub struct Status {
     pub phase: Phase, pub error: Option<String>, pub warning: Option<String>, pub covered: bool,
     /// Whether another app is showing the Hush camera, and at what size and speed.
-    pub used: bool, pub asked: Option<(u32, u32, f32)>, pub attached: bool,
+    pub used: bool, pub asked: Option<(u32, u32, f32)>, /// What happens to the face in a 4K picture.
+    pub face: Doing, pub attached: bool,
     pub mode: Option<Mode>, /// Pictures a second: arriving, and leaving for the other app.
     pub fps: f32, pub sent: f32, /// Milliseconds from the camera to the other app, and spent on each picture.
     pub delay: f32, pub work: f32, pub graphics: String, pub reading: Reading, pub dials: Vec<Dial>, pub may_slow: Option<bool>, pub mains: Option<i32>, pub modes: Vec<Mode>, pub progress: Option<(usize, usize)>,
@@ -60,13 +59,15 @@ pub struct Watch { pub w: u32, pub h: u32, pub wipe: f32 }
 type Sink = Arc<dyn Fn(Vec<u8>) + Send + Sync>;
 
 #[derive(Default)]
-struct Outbox { due: Mutex<VecDeque<(Instant, Ask, Vec<u8>)>>, bell: (std::sync::Mutex<u64>, Condvar) }
+struct Outbox { due: Mutex<VecDeque<(Instant, Ask, Vec<u8>)>>, /// Used pictures, to be filled again: new memory for 12 MB takes a while.
+    spare: Mutex<Vec<Vec<u8>>>, bell: (std::sync::Mutex<u64>, Condvar) }
 impl Outbox {
     fn put(&self, covered: &AtomicBool, at: Instant, ask: Ask, v: Vec<u8>) { { let mut q = self.due.lock(); if covered.load(Relaxed) { return; } while q.len() > 3 { q.pop_front(); } q.push_back((at, ask, v)); } *self.bell.0.lock().unwrap() += 1; self.bell.1.notify_all(); }
     /// Covering and handing in take the same lock, so a picture that was still being made cannot slip in after the cover.
     fn cover(&self, flag: &AtomicBool, on: bool) { let mut q = self.due.lock(); flag.store(on, Relaxed); if on { q.clear(); } }
 }
-struct Shared { tools: Tools, setup: Mutex<(Setup, u64)>, status: Mutex<Status>, cameras: Mutex<Cameras>, watch: Mutex<Option<(Watch, Instant)>>, cover: AtomicBool, test: AtomicBool, stop: AtomicBool, worker: Mutex<Option<thread::JoinHandle<()>>>, out: Outbox, ask: Mutex<Option<Ask>>, usb: Mutex<Option<UsbCam>>, given: AtomicU64, show: (std::sync::Mutex<VecDeque<(Instant, u32, u32, Vec<u8>)>>, Condvar), nudge: (std::sync::Mutex<bool>, Condvar) }
+struct Shared { trial: bool, tools: Tools, setup: Mutex<(Setup, u64)>, status: Mutex<Status>, cameras: Mutex<Cameras>, watch: Mutex<Option<(Watch, Instant)>>, cover: AtomicBool, test: AtomicBool, stop: AtomicBool, worker: Mutex<Option<thread::JoinHandle<()>>>, out: Outbox, ask: Mutex<Option<Ask>>, usb: Mutex<Option<UsbCam>>, given: AtomicU64, /// Milliseconds from the camera until the last picture was ready to go out, as bits.
+    late: AtomicU32, show: (std::sync::Mutex<VecDeque<(Instant, u32, u32, Vec<u8>)>>, Condvar), nudge: (std::sync::Mutex<bool>, Condvar) }
 
 /// Hands finished pictures to Windows at the moment they are due.
 struct Mouth(Arc<Shared>, Instant);
@@ -75,7 +76,7 @@ impl Feed for Mouth { fn next(&mut self, ask: Ask, _: &[Knob], out: &mut Vec<u8>
     loop {
         let now = Instant::now(); let mut wait = end.saturating_duration_since(now);
         { let mut q = s.out.due.lock(); while q.front().is_some_and(|f| f.1 != ask) { q.pop_front(); }
-          if let Some(f) = q.front() { if f.0 <= now { let f = q.pop_front().unwrap(); drop(q); std::mem::swap(out, &mut { f.2 }); self.1 = now; s.given.fetch_add(1, Relaxed); return true; } wait = wait.min(f.0 - now); } }
+          if let Some(f) = q.front() { if f.0 <= now { let f = q.pop_front().unwrap(); drop(q); let old = std::mem::replace(out, f.2); let mut k = s.out.spare.lock(); if k.len() < 3 { k.push(old); } drop(k); self.1 = now; s.given.fetch_add(1, Relaxed); return true; } wait = wait.min(f.0 - now); } }
         if now >= end { break; }
         let g = s.out.bell.0.lock().unwrap(); let _ = s.out.bell.1.wait_timeout(g, wait);
     }
@@ -98,8 +99,9 @@ impl Shared {
     fn watching(&self) -> Option<Watch> { self.watch.lock().filter(|w| w.1.elapsed() < Duration::from_secs(3)).map(|w| w.0) }
 }
 impl Live {
-    pub fn start(setup: Setup, sink: Sink) -> Self {
-        let s = Arc::new(Shared { tools: Default::default(), setup: Mutex::new((setup.sanitized(), 1)), status: Default::default(), cameras: Default::default(), watch: Default::default(), cover: false.into(), test: false.into(), stop: false.into(), worker: Default::default(), out: Default::default(), ask: Default::default(), usb: Default::default(), given: 0.into(), show: Default::default(), nudge: Default::default() });
+    /// `trial` is for a test copy: its camera has another name and address.
+    pub fn start(setup: Setup, sink: Sink, trial: bool) -> Self {
+        let s = Arc::new(Shared { trial, tools: Default::default(), setup: Mutex::new((setup.sanitized(), 1)), status: Default::default(), cameras: Default::default(), watch: Default::default(), cover: false.into(), test: false.into(), stop: false.into(), worker: Default::default(), out: Default::default(), ask: Default::default(), usb: Default::default(), given: 0.into(), late: 0.into(), show: Default::default(), nudge: Default::default() });
         let a = s.clone(); *s.worker.lock() = thread::Builder::new().name("hush-camera".into()).spawn(move || work(&a)).ok();
         let a = s.clone(); let _ = thread::Builder::new().name("hush-finder".into()).spawn(move || find(&a));
         let a = s.clone(); let _ = thread::Builder::new().name("hush-preview".into()).spawn(move || loop {
@@ -125,10 +127,14 @@ impl Live {
     pub fn plug(&self) -> Result<u16> {
         let mut u = self.0.usb.lock(); if let Some(u) = &*u { return Ok(u.port); }
         let sizes = |fast: &[u32]| [(1920, 1080), (1280, 720), (960, 540), (640, 480), (640, 360)].map(|(w, h)| Size::new(w, h, fast)).to_vec();
-        let m = Model { name: NAME.into(), maker: "Hush".into(), serial: "HUSHCAM1".into(), vendor: OWN.0, product: OWN.1, bus_id: BUS_ID, lenient: false, knobs: vec![], formats: vec![Format { pixel: Pixel::Nv12, sizes: sizes(&[60, 30]) }, Format { pixel: Pixel::Yuy2, sizes: sizes(&[30]) }] };
+        let (name, serial, id, port) = if self.0.trial { ("Hush Camera Test", "HUSHCAMT", OWN_TEST, 47_812) } else { ("Hush Camera", "HUSHCAM1", OWN, 47_811) };
+        // 4K comes last: apps that take the first size they see stay at 1080p.
+        let mut nv12 = sizes(&[60, 30]); nv12.push(Size::new(3840, 2160, &[30]));
+        let m = Model { name: name.into(), maker: "Hush".into(), serial: serial.into(), vendor: id.0, product: id.1, bus_id: self.bus(), lenient: false, knobs: vec![], formats: vec![Format { pixel: Pixel::Nv12, sizes: nv12 }, Format { pixel: Pixel::Yuy2, sizes: sizes(&[30]) }] };
         // A fixed port first, so Windows can keep its connection when Hush restarts.
-        let feed = || Mouth(self.0.clone(), Instant::now()); let c = UsbCam::start(m.clone(), feed(), 47_811).or_else(|_| UsbCam::start(m, feed(), 0))?; let p = c.port; *u = Some(c); Ok(p)
+        let feed = || Mouth(self.0.clone(), Instant::now()); let c = UsbCam::start(m.clone(), feed(), port).or_else(|_| UsbCam::start(m, feed(), 0))?; let p = c.port; *u = Some(c); Ok(p)
     }
+    pub fn bus(&self) -> &'static str { if self.0.trial { "1-4" } else { "1-2" } }
     pub fn unplug(&self) { self.0.usb.lock().take(); }
     pub fn port(&self) -> Option<u16> { self.0.usb.lock().as_ref().map(|u| u.port) }
     pub fn attached(&self) -> bool { self.0.usb.lock().as_ref().is_some_and(|u| u.attached.load(Relaxed)) }
@@ -192,15 +198,33 @@ impl Drop for Session { fn drop(&mut self) {
     let d = &self.cam.dials; if let Some(v) = self.slow { d.set_may_slow(v); } if let Some(v) = self.mains { d.set_mains(v); } let now = d.all(); for b in &self.before { if now.iter().any(|n| n.id == b.id && (n.auto != b.auto || (!b.auto && n.value != b.value))) { let _ = d.set(b.id, b.value, b.auto); } }
 } }
 
-struct Bench { gpu: Arc<Gpu>, seer: Option<Seer>, tried: bool, studio: Option<Studio>, /// Pictures from other programs, by layer, with the version that is on the graphics card.
+struct Bench { gpu: Arc<Gpu>, seer: Option<Seer>, tried: bool, face: Redraw, studio: Option<Studio>, /// Pictures from other programs, by layer, with the version that is on the graphics card.
     art: HashMap<u64, (u64, Art)>, count: u64 }
+/// The models for a face in 4K load beside the running picture, and a failure costs only them.
+enum Redraw { Not, Loading(thread::JoinHandle<Result<Face>>), Ready(Box<Face>), Failed }
+impl Redraw {
+    fn get(&mut self, wanted: bool) -> Option<&mut Face> {
+        if !wanted { return None; } if matches!(self, Self::Not) { *self = thread::Builder::new().name("hush-face".into()).spawn(Face::load).map_or(Self::Failed, Self::Loading); }
+        if matches!(self, Self::Loading(t) if t.is_finished()) && let Self::Loading(t) = std::mem::replace(self, Self::Failed) { match t.join().unwrap_or_else(|_| Err(anyhow!("stopped while loading"))) { Ok(f) => *self = Self::Ready(Box::new(f)), Err(e) => log::warn!("face model: {e}") } }
+        if let Self::Ready(f) = self { Some(f) } else { None }
+    }
+}
 impl Bench {
     fn hold(&mut self, id: u64, version: u64, w: u32, h: u32, rgba: &[u8]) { match self.art.get_mut(&id) { Some(a) if a.0 == version => {} Some(a) if self.gpu.refill(&a.1, w, h, rgba) => a.0 = version, _ => { self.art.insert(id, (version, self.gpu.picture(w, h, rgba))); } } }
 }
 
 /// Where the picture that a program hands back sits among the layers.
 const FILTER: u64 = 0;
-fn work(s: &Shared) {
+/// Waits for finished pictures while the next one is already being made.
+enum Load { Card(Ask, Vec<u8>), Picture(Ask, Parcel), Preview(Watch, Parcel) }
+fn carry(s: &Shared, jobs: mpsc::Receiver<(Instant, Instant, Load)>) {
+    for (seen, due, load) in jobs { let (ask, v) = match load {
+        Load::Preview(w, p) => { let mut v = vec![]; if let Err(e) = p.open(&mut v) { log::error!("preview: {e:#}"); continue; } if s.cover.load(Relaxed) { continue; } let mut q = s.show.0.lock().unwrap(); while q.len() > 2 { q.pop_front(); } q.push_back((due, w.w, w.h, v)); s.show.1.notify_all(); continue; }
+        Load::Card(a, v) => (a, v), Load::Picture(a, p) => { let mut v = s.out.spare.lock().pop().unwrap_or_default(); if let Err(e) = p.open(&mut v) { log::error!("picture: {e:#}"); continue; } (a, v) } }; s.late.store((seen.elapsed().as_secs_f32() * 1000.0).to_bits(), Relaxed); s.out.put(&s.cover, due, ask, v); }
+}
+fn work(s: &Arc<Shared>) {
+    // Never more than one round on the way, so a slow card shows up as fewer pictures and not as growing delay.
+    let (send, jobs) = mpsc::sync_channel(4); let a = s.clone(); let _ = thread::Builder::new().name("hush-carry".into()).spawn(move || carry(&a, jobs));
     let mut bench: Option<Bench> = None; let mut ses: Option<Session> = None; let mut seen = (0u64, Rig::default()); let mut idle = Instant::now(); let mut retry = Instant::now(); let (mut clock, mut shown) = (Instant::now(), Instant::now()); let mut slow = Instant::now(); let mut given = (Instant::now(), 0u64);
     let fail = |e: String, missing: bool| { let mut t = s.status.lock(); if t.error.as_ref() != Some(&e) { log::warn!("camera: {e}"); } t.phase = if missing { Phase::Missing } else { Phase::Failed }; t.error = Some(e); t.fps = 0.0; };
     while !s.stop.load(Relaxed) {
@@ -208,7 +232,7 @@ fn work(s: &Shared) {
         if s.test.load(Relaxed) && !covered { ses = None; test(s); s.test.store(false, Relaxed); continue; }
         if !(used || watch.is_some() || feeds.iter().any(|f| f.alive())) || covered {
             if ses.is_some() && (covered || idle.elapsed() > Duration::from_secs(2)) { ses = None; if let Some(b) = &mut bench { b.studio = None; } }
-            if ses.is_none() { let mut t = s.status.lock(); t.phase = Phase::Idle; t.error = None; t.warning = None; t.fps = 0.0; t.sent = 0.0; t.mode = None; }
+            if ses.is_none() { let mut t = s.status.lock(); t.phase = Phase::Idle; t.error = None; t.warning = None; t.fps = 0.0; t.sent = 0.0; t.mode = None; t.face = Doing::Off; }
             // Give the graphics memory back when nobody has needed it for a while.
             if idle.elapsed() > Duration::from_secs(45) { bench = None; } s.rest(Duration::from_millis(250)); continue;
         }
@@ -216,7 +240,7 @@ fn work(s: &Shared) {
         let cams = s.cameras.lock().clone(); let Some(found) = cams.chosen else { ses = None; if cams.looked { fail(if cams.list.is_empty() { "No camera is plugged in.".into() } else { "The camera you picked is not plugged in.".into() }, true); } s.rest(Duration::from_millis(250)); continue };
         let rig = setup.rigs.get(&found.key()).cloned().unwrap_or_default();
         if let Some(x) = &ses { if x.id != found.id || choose(&x.modes, &rig).is_some_and(|m| !m.same(&x.cam.mode)) { ses = None; } else if version != seen.0 { x.apply(&rig, Some(&seen.1)); } } seen = (version, rig.clone());
-        if bench.is_none() { { s.status.lock().phase = Phase::Starting; } match Gpu::new() { Ok(gpu) => { s.status.lock().graphics = gpu.name.clone(); bench = Some(Bench { gpu, seer: None, tried: false, studio: None, art: HashMap::new(), count: 0 }) } Err(e) => { fail(e.to_string(), false); s.rest(Duration::from_secs(5)); continue; } } }
+        if bench.is_none() { { s.status.lock().phase = Phase::Starting; } match Gpu::new() { Ok(gpu) => { s.status.lock().graphics = gpu.name.clone(); bench = Some(Bench { gpu, seer: None, tried: false, face: Redraw::Not, studio: None, art: HashMap::new(), count: 0 }) } Err(e) => { fail(e.to_string(), false); s.rest(Duration::from_secs(5)); continue; } } }
         let b = bench.as_mut().unwrap(); let look = if setup.improve { setup.look.clone() } else { Look { strength: 0.0, mirror: setup.look.mirror, framing: setup.look.framing.clone(), ..Look::default() } };
         if look.needs_person() && b.seer.is_none() && !b.tried { b.tried = true; if ses.is_none() { s.status.lock().phase = Phase::Starting; } match Seer::load(true) { Ok(x) => b.seer = Some(x), Err(e) => { log::error!("person model: {e}"); s.status.lock().warning = Some("Hush could not load the part that finds you in the picture, so blur, framing and skin are off.".into()); } } }
         if ses.is_none() {
@@ -228,13 +252,15 @@ fn work(s: &Shared) {
         let fps = x.count(&pic); x.since = Instant::now(); let ask = s.ask.lock().filter(|_| used); let out = ask.map_or((1920, 1080), |a| (a.w, a.h));
         // An app that asked for 30 gets 30, even from a faster camera.
         if let Some(a) = ask && watch.is_none() && feeds.is_empty() && pic.clock > x.last_clock && pic.clock - x.last_clock < a.interval as f64 / 1e7 * 0.7 { x.cam.recycle(pic); continue; }
+        // From the measured rate: the time between two single pictures jumps around too much to plan with.
+        let rate = if fps > 4.0 { 1000.0 / fps } else { 33.0 }; let budget = match ask { Some(a) if watch.is_none() && feeds.is_empty() => rate.max(a.interval as f32 / 1e4), _ => rate };
         let step = (pic.clock - x.last_clock).clamp(0.004, 0.2) as f32; x.last_clock = pic.clock;
         if b.studio.as_ref().is_none_or(|t| (t.path.input, t.path.src, t.path.out) != (pic.input, (x.cam.mode.w, x.cam.mode.h), out)) { let old = b.studio.take().map(|t| t.brain); let mut t = Studio::new(b.gpu.clone(), pic.input, (x.cam.mode.w, x.cam.mode.h), out); if let Some(o) = old { t.brain = o; } b.studio = Some(t); }
         let r = (|| -> Result<()> {
-            let t = b.studio.as_mut().unwrap(); t.path.colors = pic.colors; t.budget = 1000.0 * step; t.picture(&pic.bytes, &look, b.seer.as_mut(), step)?; b.count += 1; let n = b.count;
+            let t = b.studio.as_mut().unwrap(); t.path.colors = pic.colors; t.budget = budget; let wanted = Studio::wants_face(&look, t.path.src, out); t.picture(&pic.bytes, &look, b.seer.as_mut(), b.face.get(wanted), step)?; if wanted { match b.face { Redraw::Loading(_) => t.face = Doing::Loading, Redraw::Failed => t.face = Doing::Failed, _ => if t.face == Doing::Failed { b.face = Redraw::Failed; } } } let made = Instant::now(); b.count += 1; let n = b.count;
             for f in &feeds { f.put(n, |v| t.path.pixels(f.w, f.h, f.bgr, f.raw, v))?; }
             // A program that changes the picture gets most of the time until the next one. A slower one shows its newest finished picture instead.
-            let filter = feeds.iter().find(|f| f.filter); let done = filter.and_then(|f| f.result(n, pic.at + Duration::from_secs_f32(step * 0.75))); let hide = done.is_none() && filter.is_some_and(|f| f.private);
+            let filter = feeds.iter().find(|f| f.filter); let asked = Instant::now(); let done = filter.and_then(|f| f.result(n, pic.at + Duration::from_secs_f32(step * 0.75))); let waited = asked.elapsed(); let hide = done.is_none() && filter.is_some_and(|f| f.private);
             let layers: Vec<_> = s.tools.layers().into_iter().map(|l| { let a = l.art(); (l, a) }).collect(); b.art.retain(|k, _| *k == FILTER || layers.iter().any(|l| l.0.id == *k));
             if let (Some(f), Some((v, n))) = (filter, &done) { b.hold(FILTER, *n, f.w, f.h, v); } for (l, a) in &layers { b.hold(l.id, a.version, l.w, l.h, &a.pixels); }
             let on_top: Vec<_> = done.iter().map(|_| (&b.art[&FILTER].1, [0.0, 0.0, 1.0, 1.0], 1.0)).chain(layers.iter().map(|(l, a)| (&b.art[&l.id].1, a.place, a.opacity))).collect(); let t = b.studio.as_mut().unwrap();
@@ -243,21 +269,21 @@ fn work(s: &Shared) {
             let half = Duration::from_secs_f32(step / 2.0); // Hush's own window can be on a stream as well, so what a private program hides stays hidden there, also in Compare.
             let peek = watch.filter(|_| !hide && shown.elapsed() > Duration::from_millis(14)).map(|w| Watch { wipe: if filter.is_some_and(|f| f.private) { 0.0 } else { w.wipe }, ..w }); if peek.is_some() { shown = Instant::now(); }
             let double = look.smooth.on && step > 0.024 && t.ready() && filter.is_none() && ask.map_or(peek.is_some(), |a| a.interval < 200_000);
-            let show = |at: Instant, w: Watch, v: Vec<u8>| { let mut q = s.show.0.lock().unwrap(); while q.len() > 2 { q.pop_front(); } q.push_back((at, w.w, w.h, v)); s.show.1.notify_all(); };
+            let show = |due: Instant, w: Watch, p: Parcel| { let _ = send.send((pic.at, due, Load::Preview(w, p))); };
             if let Some(a) = ask {
                 let now = Instant::now();
-                if double { t.path.between(); t.path.paint(true, &on_top); let mut v = vec![]; t.path.export(true, a.pixel, a.w, a.h, &mut v)?; s.out.put(&s.cover, now, a, v); if let Some(w) = peek { show(now, w, t.path.preview(true, w.w, w.h, w.wipe)?); } }
-                t.path.paint(false, &on_top); let mut v = vec![]; if hide { card(a, &mut v); } else { t.path.export(false, a.pixel, a.w, a.h, &mut v)?; } s.out.put(&s.cover, if double { now + half } else { now }, a, v);
+                if double { t.path.between(); t.path.paint(true, &on_top); let _ = send.send((pic.at, now, Load::Picture(a, t.path.ship(true, a.pixel, a.w, a.h)))); if let Some(w) = peek { show(now, w, t.path.preview(true, w.w, w.h, w.wipe)); } }
+                t.path.paint(false, &on_top); let load = if hide { let mut v = vec![]; card(a, &mut v); Load::Card(a, v) } else { Load::Picture(a, t.path.ship(false, a.pixel, a.w, a.h)) }; let _ = send.send((pic.at, if double { now + half } else { now }, load));
             }
             if let Some(w) = peek {
-                let now = Instant::now(); if ask.is_none() { if double { t.path.between(); t.path.paint(true, &on_top); show(now, w, t.path.preview(true, w.w, w.h, w.wipe)?); } t.path.paint(false, &on_top); }
-                show(if double { now + half } else { now }, w, t.path.preview(false, w.w, w.h, w.wipe)?);
+                let now = Instant::now(); if ask.is_none() { if double { t.path.between(); t.path.paint(true, &on_top); show(now, w, t.path.preview(true, w.w, w.h, w.wipe)); } t.path.paint(false, &on_top); }
+                show(if double { now + half } else { now }, w, t.path.preview(false, w.w, w.h, w.wipe));
             }
-            Ok(())
+            t.after = (made.elapsed() - waited).as_secs_f32() * 1000.0; Ok(())
         })();
         if let Err(e) = r { log::error!("picture: {e:#}"); fail("The graphics card stopped answering. Hush is starting it again.".into(), false); bench = None; ses = None; retry = Instant::now() + Duration::from_secs(1); continue; }
-        let work = pic.at.elapsed().as_secs_f32() * 1000.0; let mode = x.cam.mode;
-        if clock.elapsed() > Duration::from_millis(200) { clock = Instant::now(); let mut g = s.status.lock(); let k = if g.phase == Phase::Live { 0.2 } else { 1.0 }; let total = b.studio.as_ref().map_or(0.0, |t| t.times.total); g.delay += (work - g.delay) * k; g.work += (total - g.work) * k; g.phase = Phase::Live; g.error = None; g.fps = fps; g.mode = Some(mode); if let Some(t) = &b.studio { g.reading = t.brain.read; }
+        let work = if ask.is_some() { f32::from_bits(s.late.load(Relaxed)) } else { pic.at.elapsed().as_secs_f32() * 1000.0 }; let mode = x.cam.mode;
+        if clock.elapsed() > Duration::from_millis(200) { clock = Instant::now(); let mut g = s.status.lock(); let k = if g.phase == Phase::Live { 0.2 } else { 1.0 }; let total = b.studio.as_ref().map_or(0.0, |t| t.times.total); g.delay += (work - g.delay) * k; g.work += (total - g.work) * k; g.phase = Phase::Live; g.error = None; g.fps = fps; g.mode = Some(mode); if let Some(t) = &b.studio { g.reading = t.brain.read; g.face = t.face; }
             let n = s.given.load(Relaxed); if given.0.elapsed() > Duration::from_millis(900) { g.sent = (n - given.1) as f32 / given.0.elapsed().as_secs_f32(); given = (Instant::now(), n); } }
         if (watch.is_some() || !feeds.is_empty()) && slow.elapsed() > Duration::from_secs(1) { slow = Instant::now(); let d = &x.cam.dials; let (all, may, mains) = (d.all(), d.may_slow(), d.mains()); let mut g = s.status.lock(); g.dials = all; g.may_slow = may; g.mains = mains; }
         x.cam.recycle(pic);

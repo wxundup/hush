@@ -1668,6 +1668,7 @@ version = "2.7.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6ea2d84b969582b4b1864a92dc5d27cd2b77b622a8d79306834f1be5ba20d84b"
 dependencies = [
+ "bytemuck",
  "cfg-if",
  "crunchy",
  "num-traits",
@@ -1782,7 +1783,7 @@ checksum = "6dbf3de79e51f3d586ab4cb9d5c3e2c14aa28ed23d180cf89b4df0454a69cc87"
 
 [[package]]
 name = "hush"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "anyhow",
  "hush-camera",
@@ -1811,6 +1812,7 @@ version = "0.2.0"
 dependencies = [
  "anyhow",
  "bytemuck",
+ "half",
  "hush-engine",
  "jpeg-encoder",
  "log",
@@ -3016,6 +3018,7 @@ version = "2.0.0-rc.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "37c87aa7a90b7ff3e0fe36cccd475df8d67f15f07f4d6c370c4b38464232813c"
 dependencies = [
+ "half",
  "ndarray",
  "ort-sys",
  "smallvec",

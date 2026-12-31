@@ -32,4 +32,7 @@ Asked for, and where it stands.
 - [x] SDK: Python library, overlays, real-time AI on the camera, control of Hush (`sdk/`), tried with a pretend webcam and three examples
 - [x] The 60 fps smoothing setting may not work: it works when the other app asks for 60. The preview now shows it, and the setting says what the other app asked for
 - [x] Is there a good open source 4K upscaler: SPAN (2xLiveActionV1, Apache-2.0) looks best but takes 67 ms for 1080p to 4K on an RTX 5070 Ti, 14 ms for a 640x640 face
-- [ ] Build it? 4K output from Hush Camera, SPAN on the face, the present upscaler for the rest (waits for a yes)
+- [x] 4K output from Hush Camera at 30 fps, with SPAN on the face only and the present upscaler for the rest
+- [x] Found on the way: 1080p pictures cost 9 ms more than needed (small memory blocks), and the time budget came from jittery camera clocks
+- [ ] 4K tried in OBS and with the real C920 (so far with a pretend webcam and ffmpeg)
+- [x] Released as 0.4.0

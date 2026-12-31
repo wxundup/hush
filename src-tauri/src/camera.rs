@@ -1,6 +1,6 @@
 //! The camera side of the app: what the Camera page shows and changes, and keeping the Hush camera plugged in.
 use crate::{App, S, driver, store::UserLook, sync_tray};
-use hush_camera::{live::{BUS_ID, Cameras, Live, Rig, Setup, Status, Watch}, look::{Look, presets}, tools::Tool};
+use hush_camera::{live::{Cameras, Live, Rig, Setup, Status, Watch}, look::{Look, presets}, tools::Tool};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, ipc::{Channel, Response}};
 
@@ -21,7 +21,7 @@ pub fn looks(s: &App) -> Vec<LookInfo> { presets().into_iter().map(|p| LookInfo 
 pub fn start(s: &App) -> Start { let c = s.camera.setup(); Start { view: view(s), look: c.look, preset: c.preset, defaults: Look::default(), looks: looks(s) } }
 
 /// Pictures for the window arrive here as JPEG. They stay on this PC.
-pub fn open(app: &AppHandle, setup: Setup) -> Live { let a = app.clone(); Live::start(setup, std::sync::Arc::new(move |j| if let Some(s) = a.try_state::<App>() && let Some(p) = &*s.camera_pipe.lock() { let _ = p.send(Response::new(j)); })) }
+pub fn open(app: &AppHandle, setup: Setup) -> Live { let a = app.clone(); Live::start(setup, std::sync::Arc::new(move |j| if let Some(s) = a.try_state::<App>() && let Some(p) = &*s.camera_pipe.lock() { let _ = p.send(Response::new(j)); }), std::env::var_os("HUSH_DATA").is_some()) }
 
 #[tauri::command] pub fn camera_pipe(s: S, pictures: Channel<Response>) { *s.camera_pipe.lock() = Some(pictures); }
 #[tauri::command] pub fn camera_watch(s: S, size: Option<(u32, u32)>, wipe: f32) { s.camera.watch(size.map(|(w, h)| Watch { w, h, wipe })); }
@@ -67,7 +67,7 @@ pub fn plug_in(s: &App, tick: u32) {
     if s.camera.attached() { *s.camera_error.lock() = None; return; }
     // Try at once, then every five seconds.
     if s.camera.port().is_none() || tick % 20 == 0 {
-        let r = s.camera.plug().and_then(|p| driver::attach(p, BUS_ID)); if let Err(e) = &r { log::warn!("attach camera: {e}"); }
+        let r = s.camera.plug().and_then(|p| driver::attach(p, s.camera.bus())); if let Err(e) = &r { log::warn!("attach camera: {e}"); }
         *s.camera_error.lock() = r.err().filter(|_| !s.camera.attached()).map(|e| format!("Windows did not accept the Hush camera: {e}"));
     }
 }

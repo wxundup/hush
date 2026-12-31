@@ -25,7 +25,7 @@ export type Sheet = { maker: string | null; product: string | null; serial: bool
 export type Tool = { name: string; sees: boolean; changes: boolean; draws: boolean };
 export type Cam = {
   tools: Tool[];
-  status: { phase: 'idle' | 'starting' | 'live' | 'testing' | 'missing' | 'failed'; error: string | null; warning: string | null; covered: boolean; used: boolean; asked: [number, number, number] | null; attached: boolean; mode: Mode | null; fps: number; sent: number; delay: number; work: number; graphics: string; reading: Reading; dials: Dial[]; maySlow: boolean | null; mains: number | null; modes: Mode[]; progress: [number, number] | null };
+  status: { phase: 'idle' | 'starting' | 'live' | 'testing' | 'missing' | 'failed'; error: string | null; warning: string | null; covered: boolean; used: boolean; asked: [number, number, number] | null; face: 'off' | 'loading' | 'on' | 'nobody' | 'busy' | 'failed'; attached: boolean; mode: Mode | null; fps: number; sent: number; delay: number; work: number; graphics: string; reading: Reading; dials: Dial[]; maySlow: boolean | null; mains: number | null; modes: Mode[]; progress: [number, number] | null };
   cameras: { list: { id: string; name: string }[]; chosen: { id: string; name: string } | null; sheet: Sheet | null; known: Known | null; looked: boolean };
   on: boolean; improve: boolean; camera: string; key: string; rig: Rig; portError: string | null;
 };

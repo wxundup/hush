@@ -2,6 +2,13 @@
 
 `npm run release` takes the notes for a release, and for the update window inside Hush, from the first section. Keep one line per point.
 
+## 0.4.0
+
+- Hush Camera now offers 4K at 30 pictures a second, for OBS and recordings.
+- 4K face detail: a stronger AI model draws your face at twice the size, while the rest of the picture is enlarged as before. It gives way by itself when your graphics card is busy.
+- Camera pictures take less time on the graphics card, most of all from 1080p webcams.
+- The outline of you is refreshed more often, because Hush now plans with the real frame rate of the webcam.
+
 ## 0.3.0
 
 - New Camera page: Hush cleans up your webcam and hands it to OBS, Discord and calls as Hush Camera.

@@ -127,7 +127,7 @@ fn deal(m: &Model, d: &[u8]) -> (Vec<u8>, Ask) {
     let (f, s) = (at(2).clamp(1, m.formats.len() as u8), at(3).max(1)); let s = s.min(m.formats[f as usize - 1].sizes.len() as u8);
     let a = ask(m, f, s, u32::from_le_bytes([at(4), at(5), at(6), at(7)]));
     let mut p = vec![0u8; 34]; p[0] = 1; p[2] = f; p[3] = s; p[4..8].copy_from_slice(&a.interval.to_le_bytes());
-    p[16..18].copy_from_slice(&16u16.to_le_bytes()); p[18..22].copy_from_slice(&(a.bytes() as u32).to_le_bytes()); p[22..26].copy_from_slice(&(a.bytes() as u32 + HEAD as u32).to_le_bytes());
+    p[16..18].copy_from_slice(&16u16.to_le_bytes()); p[18..22].copy_from_slice(&(a.bytes() as u32).to_le_bytes()); p[22..26].copy_from_slice(&(a.bytes() as u32 + HEAD as u32).min(PIECE).to_le_bytes());
     p[26..30].copy_from_slice(&48_000_000u32.to_le_bytes()); p[30] = 3; p[31] = 1; p[32] = 1; p[33] = 1;
     (p, a)
 }
@@ -142,6 +142,8 @@ fn describe(m: &Model) -> Vec<u8> {
     d[304] = 1; d[306] = 0xEF; d[307] = 2; d[308] = 1; d[309] = 0; d[310] = 1; d[311] = 2; d
 }
 const HEAD: usize = 12;
+/// Windows refuses larger transfers from a high speed device. Smaller pictures still go in one.
+const PIECE: u32 = 3 << 20;
 
 fn serve(mut s: TcpStream, sh: &Shared, feed: &Mutex<dyn Feed>, live: &Mutex<Option<TcpStream>>) -> io::Result<()> {
     let mut h = [0u8; 8]; s.read_exact(&mut h)?;
@@ -217,7 +219,7 @@ fn pump(sh: &Shared, line: &Line, out: &Mutex<TcpStream>, feed: &Mutex<dyn Feed>
             let mut q = line.0.lock().unwrap();
             while !q.closed && q.live && q.urbs.is_empty() { q = line.1.wait(q).unwrap(); }
             if q.closed { return; } if !q.live { break; }
-            let (seq, room) = q.urbs.pop_front().unwrap(); 
+            let (seq, room) = q.urbs.pop_front().unwrap();
             let n = (room as usize).saturating_sub(HEAD).min(pic.len() - at); if n == 0 { continue; }
             let end = at + n == pic.len();
             let mut r = reply(seq, 0, (n + HEAD) as u32); r.reserve(n + HEAD);
@@ -226,5 +228,15 @@ fn pump(sh: &Shared, line: &Line, out: &Mutex<TcpStream>, feed: &Mutex<dyn Feed>
             let mut o = out.lock(); drop(q); if o.write_all(&r).is_err() { return; }
         }
         sh.sent.fetch_add(1, Relaxed);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn windows_gets_4k_in_pieces_it_accepts() {
+        let m = Model { name: "x".into(), maker: "x".into(), serial: "x".into(), vendor: 1, product: 1, bus_id: "1-1", lenient: false, knobs: vec![], formats: vec![Format { pixel: Pixel::Nv12, sizes: vec![Size::new(1920, 1080, &[60, 30]), Size::new(3840, 2160, &[30])] }] };
+        for (s, w, whole) in [(1u8, 1920u32, true), (2, 3840, false)] { let mut d = vec![0u8; 34]; d[2] = 1; d[3] = s; let (p, a) = deal(&m, &d); assert_eq!(a.w, w); let n = |i: usize| u32::from_le_bytes([p[i], p[i + 1], p[i + 2], p[i + 3]]); assert_eq!(n(18), a.bytes() as u32); assert!(n(22) < 4 << 20); assert_eq!(n(22) as usize >= a.bytes() + HEAD, whole); }
     }
 }

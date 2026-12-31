@@ -36,9 +36,9 @@ fn main() -> anyhow::Result<()> {
     if a.first().is_some_and(|x| x == "sheet") { for f in capture::list()? { println!("{} {:04x?}:{:04x?}\n  {:?}", f.name, f.vendor, f.product, hardware::read(&f.id)); } return Ok(()); }
     if a.first().is_some_and(|x| x == "live") {
         use hush_camera::live::*; let setup: Setup = a.iter().find(|x| x.starts_with('{')).map(|j| serde_json::from_str(j).unwrap()).unwrap_or_default();
-        let l = Live::start(setup, std::sync::Arc::new(|j| { let _ = std::fs::write("target/cam/preview.jpg", j); })); println!("port {}", l.plug()?); let look = has("watch"); let end = Instant::now() + Duration::from_secs(secs); let mut n = 0;
+        let l = Live::start(setup, std::sync::Arc::new(|j| { let _ = std::fs::write("target/cam/preview.jpg", j); }), true); println!("port {}", l.plug()?); let look = has("watch"); let end = Instant::now() + Duration::from_secs(secs); let mut n = 0;
         if has("test") { l.watch(Some(Watch { w: 960, h: 540, wipe: 0.5 })); std::thread::sleep(Duration::from_secs(2)); l.test(true); }
-        while Instant::now() < end { if look { l.watch(Some(Watch { w: 960, h: 540, wipe: 0.5 })); } std::thread::sleep(Duration::from_millis(500)); n += 1; if n % 2 == 0 { let s = l.status(); println!("{:?} {:?} used {} asked {:?} in {:.1} out {:.1} delay {:.1} work {:.1} {:?} {:?} {:?}", s.phase, s.mode.map(|m| (m.kind, m.w, m.h, m.fps)), s.used, s.asked, s.fps, s.sent, s.delay, s.work, s.progress, s.error, s.warning); } if has("cover") && n % 10 == 0 { l.cover(n % 20 == 10); } }
+        while Instant::now() < end { if look { l.watch(Some(Watch { w: 960, h: 540, wipe: 0.5 })); } std::thread::sleep(Duration::from_millis(500)); n += 1; if n % 2 == 0 { let s = l.status(); println!("{:?} {:?} used {} asked {:?} in {:.1} out {:.1} delay {:.1} work {:.1} face {:?} {:?} {:?} {:?}", s.phase, s.mode.map(|m| (m.kind, m.w, m.h, m.fps)), s.used, s.asked, s.fps, s.sent, s.delay, s.work, s.face, s.progress, s.error, s.warning); } if has("cover") && n % 10 == 0 { l.cover(n % 20 == 10); } }
         for r in l.setup().rigs { println!("{r:?}"); } return Ok(());
     }
     // dial <name of camera> <dial> <value>; the dial "slow" is whether it may slow down in dim light, 0 or 1

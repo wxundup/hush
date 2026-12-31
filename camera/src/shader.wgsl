@@ -12,6 +12,8 @@ struct P {
   lens: vec4f,          // bloom, vignette, grain, time
   d: vec4f,             // depth of the person, has matte, has depth, wipe position
   e: vec4f,             // mirror, first frame, input matrix, strength
+  face: vec4f,          // left, top, width, height of the redrawn part, in source fractions
+  more: vec4f,          // how much of that part to show
 };
 @group(0) @binding(0) var t0: texture_2d<f32>;
 @group(0) @binding(1) var t1: texture_2d<f32>;
@@ -238,9 +240,26 @@ const SC = 4.5;
 // ---- enlarging ----
 // Follows edges: samples more along an edge than across it, so diagonals stay clean instead of turning into stairs.
 fn place(id: vec2u) -> vec2f { var u = (vec2f(id) + 0.5) / p.out; if (p.e.x > 0.5) { u.x = 1.0 - u.x; } return p.view.xy + u * p.view.zw; }
+// The face for the model that draws it: three planes of half floats, two pixels per run. view is where it is, a.x the looks across each pixel.
+@compute @workgroup_size(8, 8) fn crop(@builtin(global_invocation_id) id: vec3u) {
+  let w = u32(p.out.x); let h = u32(p.out.y); if (id.x * 2u >= w || id.y >= h) { return; } var c: array<vec3f, 2>; let n = i32(p.a.x);
+  for (var i = 0u; i < 2u; i++) { for (var y = 0; y < n; y++) { for (var x = 0; x < n; x++) { let o = (vec2f(f32(x), f32(y)) - 0.5 * f32(n - 1)) / f32(n); c[i] += textureSampleLevel(t0, samp, p.view.xy + (vec2f(vec2u(id.x * 2u + i, id.y)) + 0.5 + o) / p.out * p.view.zw, 0.0).rgb; } } c[i] /= f32(n * n); }
+  for (var k = 0u; k < 3u; k++) { buf[(k * h + id.y) * (w / 2u) + id.x] = pack2x16float(vec2f(c[0][k], c[1][k])); }
+}
+// How much of the redrawn face to show here. Fades towards its sides, but not where the picture itself ends.
+fn faced(uv: vec2f) -> f32 {
+  if (p.more.x <= 0.0) { return 0.0; } var e = (uv - p.face.xy) / p.face.zw * 2.0 - 1.0; if (any(abs(e) >= vec2f(1.0))) { return 0.0; }
+  let ends = p.face.xy + p.face.zw; if (e.x < 0.0 && p.face.x < 1e-4 || e.x > 0.0 && ends.x > 0.9999) { e.x = 0.0; } if (e.y < 0.0 && p.face.y < 1e-4 || e.y > 0.0 && ends.y > 0.9999) { e.y = 0.0; }
+  let d = e * e; return p.more.x * (1.0 - smoothstep(0.62, 0.97, sqrt(sqrt(dot(d, d)))));
+}
+fn redrawn(uv: vec2f) -> vec3f { // t1 holds the red, green and blue planes below each other.
+  let n = vec2f(textureDimensions(t1)); let e = (uv - p.face.xy) / p.face.zw; let h = n.y / 3.0; let y = clamp(e.y * h, 0.5, h - 0.5); var c = vec3f(0.0); for (var k = 0; k < 3; k++) { c[k] = textureSampleLevel(t1, samp, vec2f(e.x, (y + f32(k) * h) / n.y), 0.0).r; } return c;
+}
+// t0 the clean picture, t1 the redrawn face. Leaves in the alpha how much of the face went in.
 @compute @workgroup_size(8, 8) fn enlarge(@builtin(global_invocation_id) id: vec3u) {
   if (any(vec2f(id.xy) >= p.out)) { return; }
-  let uv = place(id.xy); let ratio = p.src * p.view.zw / p.out; var r = vec3f(0.0);
+  let uv = place(id.xy); let ratio = p.src * p.view.zw / p.out; var r = vec3f(0.0); let face = faced(uv);
+  if (face >= 1.0) { textureStore(o0, vec2i(id.xy), vec4f(clamp(redrawn(uv), vec3f(0.0), vec3f(1.0)), 1.0)); return; }
   if (ratio.x > 1.3) { for (var y = 0; y < 3; y++) { for (var x = 0; x < 3; x++) { r += textureSampleLevel(t0, samp, uv + (vec2f(f32(x), f32(y)) - 1.0) / 3.0 * p.view.zw / p.out, 0.0).rgb; } } r /= 9.0; }
   else {
     let x = uv * p.src - 0.5; let f = fract(x); let b = vec2i(floor(x)); var c: array<vec3f, 16>; var l: array<f32, 16>;
@@ -256,7 +275,8 @@ fn place(id: vec2u) -> vec2f { var u = (vec2f(id) + 0.5) / p.out; if (p.e.x > 0.
     }
     r = r / w; let t = 0.15 * (hi - lo); r = clamp(r, lo - t, hi + t);
   }
-  textureStore(o0, vec2i(id.xy), vec4f(clamp(r, vec3f(0.0), vec3f(1.0)), 1.0));
+  if (face > 0.0) { r = mix(r, redrawn(uv), face); }
+  textureStore(o0, vec2i(id.xy), vec4f(clamp(r, vec3f(0.0), vec3f(1.0)), face));
 }
 fn skin(c: vec3f) -> f32 { // How much a color looks like skin of any shade: a narrow hue, whatever the brightness.
   let y = to_ycc(c); let m = length(y.yz) / max(y.x, 0.05); let hue = atan2(y.z, y.y); return smoothstep(0.06, 0.16, m) * (1.0 - smoothstep(0.62, 0.85, m)) * (1.0 - smoothstep(0.28, 0.62, abs(hue + 0.12))); }

@@ -63,6 +63,8 @@ Every feature has an on/off switch and an amount in the list, and all of its set
 
 You need a graphics card with DirectX 12. On an RTX 5070 Ti, a 1080p picture takes about 10 ms and arrives 10 to 25 ms late. A 4K webcam at 30 fps works too, about 40 ms late. Slower cards have not been measured.
 
+Hush Camera also offers 3840x2160 at 30 fps. In OBS, open its properties, set Resolution/FPS Type to Custom, and enter that size and speed. **4K face detail** then draws the face again with a stronger model, SPAN, because doing the whole picture would take 67 ms. With a 1080p webcam this adds about 10 ms on an RTX 5070 Ti. On a busy card it uses a smaller size, and pauses if even that does not fit.
+
 Hush cannot push a webcam past the frame rates it lists. Windows' own USB video driver replaces any other rate with the nearest listed one before the camera hears of it. What usually halves the speed is the camera itself, which slows down in dim light, and that Hush can stop: a Logitech C920 went from 15 to 30 fps. For more, **60 pictures a second** works out the pictures in between. The other app has to ask for 60: in OBS, open the properties of Hush Camera, set **Resolution/FPS Type** to **Custom** and **FPS** to **60**. An app that asks for 30 gets 30. **Camera** shows what the app asked for.
 
 ## Use the camera from Python
@@ -130,7 +132,7 @@ Sound passes through in this order, in `engine/src/chain.rs`: distorted peaks, s
 
 The Hush microphone is a USB microphone made of software. `engine/src/usbmic.rs` speaks the USB/IP protocol on this PC only, and the signed open source driver [usbip-win2](https://github.com/vadimgrn/usbip-win2) plugs it into Windows, which then uses its normal USB audio driver.
 
-The camera picture is processed on the graphics card by `camera/src/shader.wgsl`. Two small models, a person outline and a distance map, run through DirectML. Hush Camera is a USB webcam made of software in `camera/src/usbcam.rs`, plugged in by the same driver as the microphone. `cargo run --release -p hush-camera --bin camtest -- fake 60` plugs in a pretend webcam for testing, fed from recorded clips.
+The camera picture is processed on the graphics card by `camera/src/shader.wgsl`. Two small models, a person outline and a distance map, run through DirectML. For 4K, `camera/src/face.rs` adds a face finder and the SPAN model. Hush Camera is a USB webcam made of software in `camera/src/usbcam.rs`, plugged in by the same driver as the microphone. `cargo run --release -p hush-camera --bin camtest -- fake 60` plugs in a pretend webcam for testing, fed from recorded clips.
 
 The Stream Deck plugin sends commands over the named pipe `hush-control`, which web pages and other computers cannot reach. `src-tauri/src/control.rs` lists the commands.
 

@@ -26,6 +26,9 @@ export const lookFeatures: Feature[] = [
   { id: 'smooth', group: 'Fix the picture', name: '60 pictures a second', icon: 'film-strip', main: null, view: 'none',
     about: 'Builds the missing picture between every two from a 30 fps camera, by following how everything moved. Adds about 17 ms of delay.', words: 'fps frame rate smooth motion interpolation 60 refresh fluid overclock',
     reading: none, params: [] },
+  { id: 'face', group: 'Fix the picture', name: '4K face detail', icon: 'arrows-out', main: null, view: 'none',
+    about: 'When another app takes Hush Camera in 4K, a stronger AI model draws your face again at twice the size. The rest of the picture is enlarged the normal way.', words: '4k uhd 2160 upscale upscaler enlarge resolution super ai face eyes hair detail',
+    reading: none, params: [] },
 
   { id: 'blur', group: 'You and your room', name: 'Background blur', icon: 'aperture', main: 'amount', view: 'none',
     about: 'Works out how far away everything is, then blurs it the way a wide open lens does.', words: 'bokeh depth of field portrait background blur lens dslr aperture f1.4 shallow',
@@ -63,6 +66,15 @@ export function smoothing(c: Cam) {
   if (s.fps > 41) return 'Your camera already sends this many by itself.';
   if (!s.asked) return 'You see it here now. Other apps get it when they ask for 60 fps. In OBS, open the properties of Hush Camera, set Resolution/FPS Type to Custom and FPS to 60.';
   return s.asked[2] > 50 ? `The app that uses Hush Camera asked for 60 and gets ${Math.round(s.sent)} a second.` : `The app that uses Hush Camera asked for ${Math.round(s.asked[2])} a second, so it gets no extra pictures. Look for a frame rate setting in that app.`;
+}
+
+/** Whether the face is being drawn again right now, and if not, what it takes. */
+export function redrawing(c: Cam) {
+  if (!c.improve) return '';
+  const s = c.status; if (s.phase !== 'live') return '';
+  if (!s.asked) return 'Starts when another app asks for 4K. In OBS, open the properties of Hush Camera, set Resolution/FPS Type to Custom, Resolution to 3840x2160 and FPS to 30.';
+  if (s.asked[1] <= 1440) return `The app that uses Hush Camera asked for ${s.asked[0]}x${s.asked[1]}, so this is not needed. It starts at 3840x2160.`;
+  return { loading: 'Getting ready.', on: 'Working on your face now.', nobody: 'No face in the picture.', busy: 'Paused, because your graphics card has no time left for it. It comes back by itself.', failed: 'Your graphics card cannot run this. The whole picture is enlarged the normal way.', off: 'Not needed. Your webcam already sends this much detail.' }[s.face];
 }
 
 /** What a connected script or program is doing, in words. */

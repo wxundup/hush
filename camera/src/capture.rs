@@ -38,7 +38,7 @@ pub fn list() -> Result<Vec<Found>> {
         let (mut p, mut n) = (std::ptr::null_mut::<Option<IMFActivate>>(), 0u32); MFEnumDeviceSources(&a, &mut p, &mut n)?;
         let all: Vec<_> = (0..n as usize).filter_map(|i| std::ptr::read(p.add(i))).collect(); CoTaskMemFree(Some(p as _));
         Ok(all.iter().map(|x| { let id = text(x, &MF_DEVSOURCE_ATTRIBUTE_SOURCE_TYPE_VIDCAP_SYMBOLIC_LINK); Found { vendor: hex(&id, "vid_"), product: hex(&id, "pid_"), name: text(x, &MF_DEVSOURCE_ATTRIBUTE_FRIENDLY_NAME), id } })
-            .filter(|f| !f.id.is_empty() && (f.vendor, f.product) != (Some(crate::OWN.0), Some(crate::OWN.1))).collect())
+            .filter(|f| !f.id.is_empty() && ![crate::OWN, crate::OWN_TEST].iter().any(|o| (f.vendor, f.product) == (Some(o.0), Some(o.1)))).collect())
     }
 }
 

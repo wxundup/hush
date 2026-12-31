@@ -18,9 +18,11 @@ group!(Room { on: bool = true, dim: f32 = 0.2, color: f32 = 0.0 });
 group!(Color { on: bool = true, look: String = "clean".into(), amount: f32 = 0.7, contrast: f32 = 0.35, saturation: f32 = 0.15 });
 group!(Lens { on: bool = true, bloom: f32 = 0.2, vignette: f32 = 0.2, grain: f32 = 0.08 });
 group!(Smooth { on: bool = false });
+group!(/// Redraws the face with a slower model when the other app takes 4K.
+    Face { on: bool = true });
 group!(Framing { on: bool = false, follow: bool = true, zoom: f32 = 1.3, x: f32 = 0.0, y: f32 = 0.0, speed: f32 = 0.4 });
 group!(Look { strength: f32 = 1.0, mirror: bool = false, clean: Clean = Clean::default(), detail: Detail = Detail::default(), skin: Skin = Skin::default(), light: Light = Light::default(), white: White = White::default(),
-    blur: Blur = Blur::default(), room: Room = Room::default(), color: Color = Color::default(), lens: Lens = Lens::default(), smooth: Smooth = Smooth::default(), framing: Framing = Framing::default() });
+    blur: Blur = Blur::default(), room: Room = Room::default(), color: Color = Color::default(), lens: Lens = Lens::default(), smooth: Smooth = Smooth::default(), face: Face = Face::default(), framing: Framing = Framing::default() });
 
 impl Look {
     /// Whatever arrives, from an old file or a typed number, ends up inside the working range.
