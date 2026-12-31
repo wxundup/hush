@@ -28,7 +28,7 @@ const PASSES: &[Row] = &[
     ("shrink", "shrink", 1, 0, &[]), ("flow16", "flow", 3, 0, &[("STEP", 16.0), ("MODE", 0.0)]), ("flow8", "flow", 3, 0, &[("STEP", 8.0), ("MODE", 1.0)]), ("flow4", "flow", 3, 0, &[("STEP", 4.0), ("MODE", 1.0)]), ("polish", "polish", 3, 0, &[]), ("follow1", "follow", 2, 0, &[("STEP", 2.0)]), ("follow2", "follow", 2, 0, &[("STEP", 1.0)]), ("verify", "verify", 3, 0, &[]),
     ("temporal", "temporal", 3, 0, &[]), ("spatial1", "spatial", 1, 0, &[("STEP", 1.0), ("MODE", 0.0)]), ("spatial2", "spatial", 1, 0, &[("STEP", 2.0), ("MODE", 1.0)]),
     ("stats", "stats", 2, 9, &[]), ("person", "small", 1, 9, &[("MODE", 0.0)]), ("depth", "small", 1, 9, &[("MODE", 1.0)]),
-    ("outline", "outline", 2, 0, &[]), ("crop", "crop", 1, 8, &[]), ("enlarge", "enlarge", 2, 0, &[]), ("detail", "detail", 2, 0, &[]), ("behind", "behind", 3, 0, &[]), ("bokeh", "bokeh", 1, 0, &[]), ("settle", "settle", 1, 0, &[]),
+    ("outline", "outline", 2, 0, &[]), ("crop", "crop", 1, 8, &[]), ("carry", "carry", 2, 0, &[]), ("enlarge", "enlarge", 4, 0, &[]), ("detail", "detail", 2, 0, &[]), ("behind", "behind", 3, 0, &[]), ("bokeh", "bokeh", 1, 0, &[]), ("settle", "settle", 1, 0, &[]),
     ("bright", "bloom", 1, 0, &[("MODE", 0.0)]), ("bloom1", "bloom", 1, 0, &[("MODE", 1.0), ("STEP", 1.5)]), ("bloom2", "bloom", 1, 0, &[("MODE", 1.0), ("STEP", 4.0)]),
     ("finish", "finish", 4, 0, &[]), ("between", "between", 3, 0, &[]), ("nv12", "nv12", 1, 8, &[]), ("yuy2", "yuy2", 1, 8, &[]), ("preview", "preview", 2, 8, &[]), ("paint", "paint", 2, 0, &[]), ("rgb24", "rgb24", 2, 8, &[]),
 ];
@@ -101,7 +101,7 @@ pub struct Read { pub stats: Vec<f32>, pub person: Option<Vec<f32>>, pub depth: 
 
 pub struct Path {
     g: Arc<Gpu>, pub input: Input, pub src: (u32, u32), pub out: (u32, u32), first: bool, pub flip: usize, pub colors: crate::capture::Colors,
-    up: [Tex; 3], raw: [Tex; 2], hist: [Tex; 2], now: [Tex; 4], before: [Tex; 4], flow: [Tex; 6], c1: Tex, clean: Tex, rough: Tex, deep: Tex, outline: Tex, big: Tex, sharp: Tex, behind: Tex, bokeh: Tex, room: Tex, bloom: [Tex; 3], done: [Tex; 2], mid: Tex, over: [Tex; 2], top: Option<usize>, drawn: Tex, cut: Option<((u32, u32), Out)>, face: ([f32; 4], f32),
+    up: [Tex; 3], raw: [Tex; 2], hist: [Tex; 2], now: [Tex; 4], before: [Tex; 4], flow: [Tex; 6], c1: Tex, clean: [Tex; 2], rough: Tex, moved: [Tex; 2], latest: Option<usize>, deep: Tex, outline: Tex, big: Tex, sharp: Tex, behind: Tex, bokeh: Tex, room: Tex, bloom: [Tex; 3], done: [Tex; 2], mid: Tex, over: [Tex; 2], top: Option<usize>, drawn: Tex, cut: Option<((u32, u32), Out)>, face: ([f32; 4], f32, bool),
     stats: Out, person: Out, depth: Out, send: Vec<Arc<Out>>, show: Vec<Arc<Out>>, reads: Vec<(u32, u32, Out)>, params: Params,
 }
 impl Path {
@@ -109,9 +109,9 @@ impl Path {
         let (w, h) = src; let (ow, oh) = out; let level = |n: u32| g.half(w.div_ceil(n), h.div_ceil(n)); let pyramid = || [level(2), level(4), level(8), level(16)];
         let (byte, two, four) = (TextureFormat::R8Unorm, TextureFormat::Rg8Unorm, TextureFormat::Rgba8Unorm); let none = || g.texture(1, 1, byte);
         let up = match input { Input::Rgba => [g.texture(w, h, four), none(), none()], Input::Nv12 => [g.texture(w, h, byte), g.texture(w / 2, h / 2, two), none()], Input::Yuy2 => [g.texture(w / 2, h, four), none(), none()], Input::Planes(a, b) => [g.texture(w, h, byte), g.texture(a, b, byte), g.texture(a, b, byte)] };
-        Self { up, raw: [g.half(w, h), g.half(w, h)], hist: [g.half(w, h), g.half(w, h)], now: pyramid(), before: pyramid(), flow: [level(16), level(8), level(4), level(4), level(4), level(4)], c1: g.half(w, h), clean: g.half(w, h),
-            rough: g.texture(PERSON.0, PERSON.1, TextureFormat::R8Unorm), deep: g.texture(DEPTH.0, DEPTH.1, TextureFormat::R8Unorm), outline: g.half(w.min(1280), h.min(1280 * h / w)), big: g.half(ow, oh), sharp: g.half(ow, oh), behind: g.half(ow / 2, oh / 2), bokeh: g.half(ow / 2, oh / 2), room: g.half(ow / 2, oh / 2),
-            bloom: [g.half(ow / 8, oh / 8), g.half(ow / 8, oh / 8), g.half(ow / 8, oh / 8)], done: [g.half(ow, oh), g.half(ow, oh)], mid: g.half(ow, oh), over: [g.half(1, 1), g.half(1, 1)], top: None, drawn: g.texture(1, 1, TextureFormat::R16Float), cut: None, face: ([0.0; 4], 0.0),
+        Self { up, raw: [g.half(w, h), g.half(w, h)], hist: [g.half(w, h), g.half(w, h)], now: pyramid(), before: pyramid(), flow: [level(16), level(8), level(4), level(4), level(4), level(4)], c1: g.half(w, h), clean: [g.half(w, h), g.half(w, h)],
+            rough: g.texture(PERSON.0, PERSON.1, TextureFormat::R8Unorm), moved: [g.half(PERSON.0, PERSON.1), g.half(PERSON.0, PERSON.1)], latest: None, deep: g.texture(DEPTH.0, DEPTH.1, TextureFormat::R8Unorm), outline: g.half(w.min(1280), h.min(1280 * h / w)), big: g.half(ow, oh), sharp: g.half(ow, oh), behind: g.half(ow / 2, oh / 2), bokeh: g.half(ow / 2, oh / 2), room: g.half(ow / 2, oh / 2),
+            bloom: [g.half(ow / 8, oh / 8), g.half(ow / 8, oh / 8), g.half(ow / 8, oh / 8)], done: [g.half(ow, oh), g.half(ow, oh)], mid: g.half(ow, oh), over: [g.half(1, 1), g.half(1, 1)], top: None, drawn: g.texture(1, 1, TextureFormat::R16Float), cut: None, face: ([0.0; 4], 0.0, false),
             stats: Out::new(&g, (TILES.0 * TILES.1 * 24) as u64), person: Out::new(&g, PERSON.0 as u64 * PERSON.1 as u64 * 12), depth: Out::new(&g, DEPTH.0 as u64 * DEPTH.1 as u64 * 12), send: vec![], show: vec![], reads: vec![], params: Params::default(), first: true, flip: 0, colors: Default::default(), g, input, src, out }
     }
     fn run(&self, e: &mut CommandEncoder, name: &'static str, uni: &Buffer, inputs: &[&Tex], out: &Tex) { self.go(e, name, uni, inputs, BindingResource::TextureView(&out.v), out.w, out.h) }
@@ -140,33 +140,41 @@ impl Path {
         self.run(&mut e, "polish", &u, &[&self.now[0], &self.before[0], &self.flow[2]], &self.flow[3]);
         self.run(&mut e, "follow1", &u, &[&self.flow[3], &self.now[1]], &self.flow[4]); self.run(&mut e, "follow2", &u, &[&self.flow[4], &self.now[1]], &self.flow[5]); self.run(&mut e, "verify", &u, &[&self.flow[5], &self.now[1], &self.before[1]], &self.flow[3]);
         self.run(&mut e, "temporal", &u, &[&self.raw[a], &self.hist[b], &self.flow[3]], &self.hist[a]);
-        self.run(&mut e, "spatial1", &u, &[&self.hist[a]], &self.c1); self.run(&mut e, "spatial2", &u, &[&self.c1], &self.clean);
+        self.run(&mut e, "spatial1", &u, &[&self.hist[a]], &self.c1); self.run(&mut e, "spatial2", &u, &[&self.c1], &self.clean[self.flip]);
         self.go(&mut e, "stats", &u, &[&self.raw[a], &self.raw[b]], self.stats.store.as_entire_binding(), 64, 36); self.stats.fetch(&mut e);
-        if person { self.go(&mut e, "person", &u, &[&self.clean], self.person.store.as_entire_binding(), PERSON.0, PERSON.1); self.person.fetch(&mut e); }
-        if depth { self.go(&mut e, "depth", &u, &[&self.clean], self.depth.store.as_entire_binding(), DEPTH.0, DEPTH.1); self.depth.fetch(&mut e); }
+        if person { self.go(&mut e, "person", &u, &[&self.clean[self.flip]], self.person.store.as_entire_binding(), PERSON.0, PERSON.1); self.person.fetch(&mut e); }
+        if depth { self.go(&mut e, "depth", &u, &[&self.clean[self.flip]], self.depth.store.as_entire_binding(), DEPTH.0, DEPTH.1); self.depth.fetch(&mut e); }
         self.g.queue.submit([e.finish()]); self.stats.ask(); if person { self.person.ask(); } if depth { self.depth.ask(); }
         self.g.wait()?; let f = |b: &[u8]| bytemuck::pod_collect_to_vec::<u8, f32>(b);
         Ok(Read { stats: self.stats.take(f)?, person: if person { Some(self.person.take(f)?) } else { None }, depth: if depth { Some(self.depth.take(f)?) } else { None } })
     }
-    pub fn set_person(&self, m: &[u8]) { self.g.upload(&self.rough, m, 1); }
+    pub fn set_person(&mut self, m: &[u8]) { self.g.upload(&self.rough, m, 1); self.latest = None; }
+    /// In place of a new outline: the last one, moved along with the picture.
+    pub fn keep_person(&mut self) {
+        let to = self.latest.map_or(0, |k| k ^ 1); let u = self.g.uniform(&self.params); let mut e = self.g.device.create_command_encoder(&Default::default());
+        self.run(&mut e, "carry", &u, &[self.person_now(), &self.flow[3]], &self.moved[to]); self.g.queue.submit([e.finish()]); self.latest = Some(to);
+    }
+    fn person_now(&self) -> &Tex { self.latest.map_or(&self.rough, |k| &self.moved[k]) }
     pub fn set_depth(&self, m: &[u8]) { self.g.upload(&self.deep, m, 1); }
     /// The part of the cleaned picture with the face, for the model that draws it: three planes of `n`.
     pub fn crop<T>(&mut self, at: [f32; 4], n: (u32, u32), f: impl FnOnce(&[crate::face::Half]) -> T) -> Result<T> {
         if self.cut.as_ref().is_none_or(|c| c.0 != n) { self.cut = Some((n, Out::new(&self.g, (n.0 * n.1 * 6) as u64))); } let o = &self.cut.as_ref().unwrap().1; let (w, h) = (self.src.0 as f32, self.src.1 as f32);
         let u = self.g.uniform(&Params { out: [n.0 as f32, n.1 as f32], view: [at[0] / w, at[1] / h, at[2] / w, at[3] / h], a: [(at[2] / n.0 as f32 - 0.01).ceil().max(1.0), 0.0, 0.0, 0.0], ..Default::default() }); let mut e = self.g.device.create_command_encoder(&Default::default());
-        self.go(&mut e, "crop", &u, &[&self.clean], o.store.as_entire_binding(), n.0 / 2, n.1); o.fetch(&mut e); self.g.queue.submit([e.finish()]); o.ask(); self.g.wait()?; o.take(|b| f(bytemuck::cast_slice(b)))
+        self.go(&mut e, "crop", &u, &[&self.clean[self.flip]], o.store.as_entire_binding(), n.0 / 2, n.1); o.fetch(&mut e); self.g.queue.submit([e.finish()]); o.ask(); self.g.wait()?; o.take(|b| f(bytemuck::cast_slice(b)))
     }
     /// The same part, drawn again at twice the size, and how much of it to show in the next `finish`.
     pub fn set_face(&mut self, at: [f32; 4], n: (u32, u32), x: &[crate::face::Half], weight: f32) {
-        if (self.drawn.w, self.drawn.h) != (2 * n.0, 6 * n.1) { self.drawn = self.g.texture(2 * n.0, 6 * n.1, TextureFormat::R16Float); } self.g.upload(&self.drawn, bytemuck::cast_slice(x), 2); let (w, h) = (self.src.0 as f32, self.src.1 as f32); self.face = ([at[0] / w, at[1] / h, at[2] / w, at[3] / h], weight);
+        if (self.drawn.w, self.drawn.h) != (2 * n.0, 6 * n.1) { self.drawn = self.g.texture(2 * n.0, 6 * n.1, TextureFormat::R16Float); } self.g.upload(&self.drawn, bytemuck::cast_slice(x), 2); let (w, h) = (self.src.0 as f32, self.src.1 as f32); self.face = ([at[0] / w, at[1] / h, at[2] / w, at[3] / h], weight, false);
     }
+    /// In place of a new one: what drawing the face added to the last picture, moved along with this one. Only right directly after a picture with `set_face`.
+    pub fn keep_face(&mut self, weight: f32) { self.face.1 = weight; self.face.2 = true; }
     /// Second half: outline, enlarge, sharpen, lens and color.
     pub fn finish(&mut self, p: &Params) {
         self.top = None;
-        let keep = self.params; self.params = *p; self.params.src = keep.src; self.params.out = keep.out; self.params.e[1] = keep.e[1]; self.params.e[2] = keep.e[2]; let (at, weight) = std::mem::take(&mut self.face); self.params.face = at; self.params.more[0] = weight;
+        let keep = self.params; self.params = *p; self.params.src = keep.src; self.params.out = keep.out; self.params.e[1] = keep.e[1]; self.params.e[2] = keep.e[2]; let (at, weight, old) = self.face; self.face.1 = 0.0; self.params.face = at; self.params.more = [weight, old as u8 as f32, 0.0, 0.0];
         let u = self.g.uniform(&self.params); let mut e = self.g.device.create_command_encoder(&Default::default()); let p = &self.params;
-        if p.d[1] > 0.5 { self.run(&mut e, "outline", &u, &[&self.clean, &self.rough], &self.outline); }
-        self.run(&mut e, "enlarge", &u, &[&self.clean, &self.drawn], &self.big); self.run(&mut e, "detail", &u, &[&self.big, &self.outline], &self.sharp);
+        if p.d[1] > 0.5 { self.run(&mut e, "outline", &u, &[&self.clean[self.flip], self.person_now()], &self.outline); }
+        self.run(&mut e, "enlarge", &u, &[&self.clean[self.flip], &self.drawn, &self.flow[3], &self.clean[self.flip ^ 1]], &self.big); self.run(&mut e, "detail", &u, &[&self.big, &self.outline], &self.sharp);
         if p.b[0] > 0.5 { self.run(&mut e, "behind", &u, &[&self.big, &self.outline, &self.deep], &self.behind); self.run(&mut e, "bokeh", &u, &[&self.behind], &self.bokeh); self.run(&mut e, "settle", &u, &[&self.bokeh], &self.room); }
         if p.lens[0] > 0.0 { self.run(&mut e, "bright", &u, &[&self.big], &self.bloom[0]); self.run(&mut e, "bloom1", &u, &[&self.bloom[0]], &self.bloom[1]); self.run(&mut e, "bloom2", &u, &[&self.bloom[1]], &self.bloom[2]); }
         self.run(&mut e, "finish", &u, &[&self.sharp, &self.outline, &self.room, &self.bloom[2]], &self.done[self.flip]);

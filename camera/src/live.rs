@@ -102,7 +102,7 @@ impl Live {
     /// `trial` is for a test copy: its camera has another name and address.
     pub fn start(setup: Setup, sink: Sink, trial: bool) -> Self {
         let s = Arc::new(Shared { trial, tools: Default::default(), setup: Mutex::new((setup.sanitized(), 1)), status: Default::default(), cameras: Default::default(), watch: Default::default(), cover: false.into(), test: false.into(), stop: false.into(), worker: Default::default(), out: Default::default(), ask: Default::default(), usb: Default::default(), given: 0.into(), late: 0.into(), show: Default::default(), nudge: Default::default() });
-        let a = s.clone(); *s.worker.lock() = thread::Builder::new().name("hush-camera".into()).spawn(move || work(&a)).ok();
+        let a = s.clone(); *s.worker.lock() = thread::Builder::new().name("hush-camera".into()).spawn(move || { crate::hurry(); work(&a) }).ok();
         let a = s.clone(); let _ = thread::Builder::new().name("hush-finder".into()).spawn(move || find(&a));
         let a = s.clone(); let _ = thread::Builder::new().name("hush-preview".into()).spawn(move || loop {
             let g = a.show.0.lock().unwrap(); let mut g = a.show.1.wait_timeout_while(g, Duration::from_millis(500), |v| v.is_empty()).unwrap().0; let next = g.pop_front(); drop(g); if a.stop.load(Relaxed) { return; }
@@ -220,12 +220,12 @@ enum Load { Card(Ask, Vec<u8>), Picture(Ask, Parcel), Preview(Watch, Parcel) }
 fn carry(s: &Shared, jobs: mpsc::Receiver<(Instant, Instant, Load)>) {
     for (seen, due, load) in jobs { let (ask, v) = match load {
         Load::Preview(w, p) => { let mut v = vec![]; if let Err(e) = p.open(&mut v) { log::error!("preview: {e:#}"); continue; } if s.cover.load(Relaxed) { continue; } let mut q = s.show.0.lock().unwrap(); while q.len() > 2 { q.pop_front(); } q.push_back((due, w.w, w.h, v)); s.show.1.notify_all(); continue; }
-        Load::Card(a, v) => (a, v), Load::Picture(a, p) => { let mut v = s.out.spare.lock().pop().unwrap_or_default(); if let Err(e) = p.open(&mut v) { log::error!("picture: {e:#}"); continue; } (a, v) } }; s.late.store((seen.elapsed().as_secs_f32() * 1000.0).to_bits(), Relaxed); s.out.put(&s.cover, due, ask, v); }
+        Load::Card(a, v) => (a, v), Load::Picture(a, p) => { let mut v = s.out.spare.lock().pop().unwrap_or_default(); if let Err(e) = p.open(&mut v) { log::error!("picture: {e:#}"); continue; } (a, v) } }; s.late.store((seen.elapsed().max(due.saturating_duration_since(seen)).as_secs_f32() * 1000.0).to_bits(), Relaxed); s.out.put(&s.cover, due, ask, v); }
 }
 fn work(s: &Arc<Shared>) {
     // Never more than one round on the way, so a slow card shows up as fewer pictures and not as growing delay.
-    let (send, jobs) = mpsc::sync_channel(4); let a = s.clone(); let _ = thread::Builder::new().name("hush-carry".into()).spawn(move || carry(&a, jobs));
-    let mut bench: Option<Bench> = None; let mut ses: Option<Session> = None; let mut seen = (0u64, Rig::default()); let mut idle = Instant::now(); let mut retry = Instant::now(); let (mut clock, mut shown) = (Instant::now(), Instant::now()); let mut slow = Instant::now(); let mut given = (Instant::now(), 0u64);
+    let (send, jobs) = mpsc::sync_channel(4); let a = s.clone(); let _ = thread::Builder::new().name("hush-carry".into()).spawn(move || { crate::hurry(); carry(&a, jobs) });
+    let mut bench: Option<Bench> = None; let mut ses: Option<Session> = None; let mut seen = (0u64, Rig::default()); let mut idle = Instant::now(); let mut retry = Instant::now(); let (mut clock, mut shown) = (Instant::now(), Instant::now()); let mut slow = Instant::now(); let mut given = (Instant::now(), 0u64); let mut before = Duration::ZERO;
     let fail = |e: String, missing: bool| { let mut t = s.status.lock(); if t.error.as_ref() != Some(&e) { log::warn!("camera: {e}"); } t.phase = if missing { Phase::Missing } else { Phase::Failed }; t.error = Some(e); t.fps = 0.0; };
     while !s.stop.load(Relaxed) {
         let used = s.used(); let watch = s.watching(); let feeds = s.tools.feeds(); let covered = s.cover.load(Relaxed); let (setup, version) = { let c = s.setup.lock(); (c.0.clone(), c.1) };
@@ -270,13 +270,14 @@ fn work(s: &Arc<Shared>) {
             let peek = watch.filter(|_| !hide && shown.elapsed() > Duration::from_millis(14)).map(|w| Watch { wipe: if filter.is_some_and(|f| f.private) { 0.0 } else { w.wipe }, ..w }); if peek.is_some() { shown = Instant::now(); }
             let double = look.smooth.on && step > 0.024 && t.ready() && filter.is_none() && ask.map_or(peek.is_some(), |a| a.interval < 200_000);
             let show = |due: Instant, w: Watch, p: Parcel| { let _ = send.send((pic.at, due, Load::Preview(w, p))); };
+            // Every second picture takes less work. All of them leave equally long after the camera sent them, or the movement would stutter.
+            let took = pic.at.elapsed(); let now = pic.at + took.max(before.min(Duration::from_secs_f32(step))); before = took;
             if let Some(a) = ask {
-                let now = Instant::now();
                 if double { t.path.between(); t.path.paint(true, &on_top); let _ = send.send((pic.at, now, Load::Picture(a, t.path.ship(true, a.pixel, a.w, a.h)))); if let Some(w) = peek { show(now, w, t.path.preview(true, w.w, w.h, w.wipe)); } }
                 t.path.paint(false, &on_top); let load = if hide { let mut v = vec![]; card(a, &mut v); Load::Card(a, v) } else { Load::Picture(a, t.path.ship(false, a.pixel, a.w, a.h)) }; let _ = send.send((pic.at, if double { now + half } else { now }, load));
             }
             if let Some(w) = peek {
-                let now = Instant::now(); if ask.is_none() { if double { t.path.between(); t.path.paint(true, &on_top); show(now, w, t.path.preview(true, w.w, w.h, w.wipe)); } t.path.paint(false, &on_top); }
+                if ask.is_none() { if double { t.path.between(); t.path.paint(true, &on_top); show(now, w, t.path.preview(true, w.w, w.h, w.wipe)); } t.path.paint(false, &on_top); }
                 show(if double { now + half } else { now }, w, t.path.preview(false, w.w, w.h, w.wipe));
             }
             t.after = (made.elapsed() - waited).as_secs_f32() * 1000.0; Ok(())

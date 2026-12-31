@@ -13,7 +13,7 @@ struct P {
   d: vec4f,             // depth of the person, has matte, has depth, wipe position
   e: vec4f,             // mirror, first frame, input matrix, strength
   face: vec4f,          // left, top, width, height of the redrawn part, in source fractions
-  more: vec4f,          // how much of that part to show
+  more: vec4f,          // how much of that part to show, 1 when it was drawn for the last picture
 };
 @group(0) @binding(0) var t0: texture_2d<f32>;
 @group(0) @binding(1) var t1: texture_2d<f32>;
@@ -87,9 +87,9 @@ fn miss(q: vec2i, v: vec2i) -> f32 { var s = 0.0; for (var y = -2; y <= 2; y++) 
   else {
     for (var k = 0; k < 5; k++) {
       let o = array<vec2i, 5>(vec2i(0), vec2i(1, 0), vec2i(-1, 0), vec2i(0, 1), vec2i(0, -1))[k];
-      let v = vec2i(round(at(t2, q / 2 + o).xy / STEP)); let m = miss(q, v); if (m < cost) { cost = m; best = v; }
+      let v = vec2i(round(at(t2, q / 2 + o).xy / STEP)); if (all(v == best) || all(v == vec2i(0))) { continue; } let m = miss(q, v); if (m < cost) { cost = m; best = v; }
     }
-    let c = best; for (var y = -1; y <= 1; y++) { for (var x = -1; x <= 1; x++) { let v = c + vec2i(x, y); let m = miss(q, v); if (m < cost) { cost = m; best = v; } } }
+    let c = best; for (var y = -1; y <= 1; y++) { for (var x = -1; x <= 1; x++) { let v = c + vec2i(x, y); if (x == 0 && y == 0) { continue; } let m = miss(q, v); if (m < cost) { cost = m; best = v; } } }
   }
   textureStore(o0, q, vec4f(vec2f(best) * STEP, cost / 25.0, 1.0));
 }
@@ -103,10 +103,11 @@ fn miss(q: vec2i, v: vec2i) -> f32 { var s = 0.0; for (var y = -2; y <= 2; y++) 
   let start = vec2f(vx[4], vy[4]); var v = start; let dim = vec2f(textureDimensions(t0)); let s = p.src / dim; let c = (vec2f(q) + 0.5) * dim / vec2f(n); let h = 1.0 / dim;
   // The new picture's noise pulls the answer around. A slope only counts once it stands clear of that.
   let var0 = p.noise.x * p.noise.x * 0.25 + 1e-6; let damp = DAMP * var0; var slope = 0.0; var before = 0.0; var after = 0.0;
+  var mine: array<f32, 81>; for (var i = 0; i < 81; i++) { mine[i] = textureSampleLevel(t0, samp, (c + vec2f(f32(i % 9 - 4), f32(i / 9 - 4)) * 1.4) * h, 0.0).x; }
   for (var it = 0; it < 3; it++) {
     var a = damp; var b = 0.0; var d = damp; var e = 0.0; var f = 0.0; var err = 0.0;
     for (var y = -4; y <= 4; y++) { for (var x = -4; x <= 4; x++) {
-      let o = vec2f(f32(x), f32(y)); let u = (c + o * 1.4) * h; let w = u + v / p.src; let g = exp(-0.06 * dot(o, o)); let r = textureSampleLevel(t0, samp, u, 0.0).x - textureSampleLevel(t1, samp, w, 0.0).x; err += g * r * r;
+      let o = vec2f(f32(x), f32(y)); let u = (c + o * 1.4) * h; let w = u + v / p.src; let g = exp(-0.06 * dot(o, o)); let r = mine[(y + 4) * 9 + x + 4] - textureSampleLevel(t1, samp, w, 0.0).x; err += g * r * r;
       if (it == 2) { continue; }
       let gx = 0.5 * (textureSampleLevel(t1, samp, w + vec2f(h.x, 0.0), 0.0).x - textureSampleLevel(t1, samp, w - vec2f(h.x, 0.0), 0.0).x);
       let gy = 0.5 * (textureSampleLevel(t1, samp, w + vec2f(0.0, h.y), 0.0).x - textureSampleLevel(t1, samp, w - vec2f(0.0, h.y), 0.0).x);
@@ -179,6 +180,8 @@ const RING = array<vec2f, 24>(vec2f(1.0, 0.0), vec2f(-1.0, 0.0), vec2f(0.0, 1.0)
   vec2f(2.0, 1.0), vec2f(-2.0, -1.0), vec2f(-1.0, 2.0), vec2f(1.0, -2.0), vec2f(2.0, -1.0), vec2f(-2.0, 1.0), vec2f(1.0, 2.0), vec2f(-1.0, -2.0), vec2f(3.0, 0.0), vec2f(-3.0, 0.0), vec2f(0.0, 3.0), vec2f(0.0, -3.0));
 fn soft3(q: vec2i) -> f32 { return 0.25 * at(t0, q).x + 0.125 * (at(t0, q + vec2i(1, 0)).x + at(t0, q - vec2i(1, 0)).x + at(t0, q + vec2i(0, 1)).x + at(t0, q - vec2i(0, 1)).x) + 0.0625 * (at(t0, q + vec2i(1, 1)).x + at(t0, q - vec2i(1, 1)).x + at(t0, q + vec2i(1, -1)).x + at(t0, q - vec2i(1, -1)).x); }
 fn soft3c(q: vec2i) -> vec2f { return 0.25 * at(t0, q).yz + 0.1875 * (at(t0, q + vec2i(1, 0)).yz + at(t0, q - vec2i(1, 0)).yz + at(t0, q + vec2i(0, 1)).yz + at(t0, q - vec2i(0, 1)).yz); }
+// Brightness of the pixel and of the ones left of it, above it and both.
+fn four(q: vec2i) -> vec4f { return textureGather(0, t0, samp, vec2f(q) / p.src); }
 const SY = 1.1;
 const SC = 4.5;
 // MODE 0: first pass, writes YCoCg. MODE 1: wider second pass, mostly for color, writes RGB.
@@ -191,11 +194,11 @@ const SC = 4.5;
     let left = sqrt(1.0 / max(1.0, 2.0 * c.w - 1.0)); let sy0 = p.noise.x * left * select(1.0, 0.45, MODE == 1u); let sc0 = p.noise.y * left * select(1.0, 0.6, MODE == 1u);
     let hy = p.noise.z * SY * sy0 + 0.0006; let hc = p.noise.z * SC * sc0 + 0.003; let floor2 = 2.0 * sy0 * sy0;
     var sy = 0.0; var wy = 0.0; var top = 0.02; var sc = c.yz; var wc = 1.0; let kc = 1.0 / (2.0 * hc * hc); let cc = soft3c(q);
+    let m0 = four(q); let m1 = four(q + vec2i(1, 0)); let m2 = four(q + vec2i(0, 1)); let m3 = four(q + 1);
     for (var i = 0; i < 24; i++) {
-      let k = q + vec2i(RING[i] * STEP); let v = at(t0, k); var d = 0.0;
-      for (var j = 0; j < 9; j++) { let o = vec2i(j % 3 - 1, j / 3 - 1); let e = at(t0, q + o).x - at(t0, k + o).x; d += e * e; }
-      let near = exp(-dot(RING[i], RING[i]) * 0.05); let a = near * exp(-max(d / 9.0 - floor2, 0.0) / (hy * hy)); sy += a * v.x; wy += a; top = max(top, a);
-      let dc = v.yz - cc; let b = near * exp(-max(d / 9.0 - floor2, 0.0) / (16.0 * hy * hy + 0.0008) - dot(dc, dc) * kc); sc += b * v.yz; wc += b;
+      let k = q + vec2i(RING[i] * STEP); let v = at(t0, k); let e0 = m0 - four(k); let e1 = m1 - four(k + vec2i(1, 0)); let e2 = m2 - four(k + vec2i(0, 1)); let e3 = m3 - four(k + 1); let d = (dot(e0 * e0, vec4f(0.5, 0.25, 0.5, 1.0)) + dot(e1 * e1, vec4f(0.25, 0.5, 1.0, 0.5)) + dot(e2 * e2, vec4f(1.0, 0.5, 0.25, 0.5)) + dot(e3 * e3, vec4f(0.5, 1.0, 0.5, 0.25))) / 9.0;
+      let near = exp(-dot(RING[i], RING[i]) * 0.05); let a = near * exp(-max(d - floor2, 0.0) / (hy * hy)); sy += a * v.x; wy += a; top = max(top, a);
+      let dc = v.yz - cc; let b = near * exp(-max(d - floor2, 0.0) / (16.0 * hy * hy + 0.0008) - dot(dc, dc) * kc); sc += b * v.yz; wc += b;
     }
     r = vec3f((sy + top * c.x) / (wy + top), sc / wc);
   }
@@ -237,6 +240,12 @@ const SC = 4.5;
   textureStore(o0, vec2i(id.xy), vec4f(a, a, a, 1.0));
 }
 
+// The outline from the last picture, moved to where the person is now. t0 outline, t1 motion back to the last picture
+@compute @workgroup_size(8, 8) fn carry(@builtin(global_invocation_id) id: vec3u) {
+  let n = textureDimensions(o0); if (any(id.xy >= n)) { return; }
+  let uv = (vec2f(id.xy) + 0.5) / vec2f(n); textureStore(o0, vec2i(id.xy), vec4f(textureSampleLevel(t0, samp, uv + textureSampleLevel(t1, samp, uv, 0.0).xy / p.src, 0.0).r, 0.0, 0.0, 1.0));
+}
+
 // ---- enlarging ----
 // Follows edges: samples more along an edge than across it, so diagonals stay clean instead of turning into stairs.
 fn place(id: vec2u) -> vec2f { var u = (vec2f(id) + 0.5) / p.out; if (p.e.x > 0.5) { u.x = 1.0 - u.x; } return p.view.xy + u * p.view.zw; }
@@ -255,27 +264,37 @@ fn faced(uv: vec2f) -> f32 {
 fn redrawn(uv: vec2f) -> vec3f { // t1 holds the red, green and blue planes below each other.
   let n = vec2f(textureDimensions(t1)); let e = (uv - p.face.xy) / p.face.zw; let h = n.y / 3.0; let y = clamp(e.y * h, 0.5, h - 0.5); var c = vec3f(0.0); for (var k = 0; k < 3; k++) { c[k] = textureSampleLevel(t1, samp, vec2f(e.x, (y + f32(k) * h) / n.y), 0.0).r; } return c;
 }
-// t0 the clean picture, t1 the redrawn face. Leaves in the alpha how much of the face went in.
+fn square(at: vec2f) -> mat3x4f { let uv = at / p.src; return mat3x4f(textureGather(0, t0, samp, uv), textureGather(1, t0, samp, uv), textureGather(2, t0, samp, uv)); }
+fn luma4(c: mat3x4f) -> vec4f { return c * vec3f(0.2126, 0.7152, 0.0722); }
+// How much each pixel of a square counts. Close to a Lanczos window, without its sines.
+fn pull(o: vec2f, dir: vec2f, squash: vec2f) -> vec4f {
+  let dx = o.x + vec4f(0.0, 1.0, 1.0, 0.0); let dy = o.y + vec4f(1.0, 1.0, 0.0, 0.0); let u = (dx * dir.x + dy * dir.y) * squash.x; let v = (dy * dir.x - dx * dir.y) * squash.y;
+  let z = min(u * u + v * v, vec4f(4.0)); let r = sqrt(max(z, vec4f(1e-6))) * 3.14159265; return sin(r) * sin(0.5 * r) / (0.5 * r * r);
+}
+// t0 the clean picture, t1 the redrawn face, t2 motion back to the last picture, t3 the last clean picture. Leaves in the alpha how much of the face went in.
 @compute @workgroup_size(8, 8) fn enlarge(@builtin(global_invocation_id) id: vec3u) {
   if (any(vec2f(id.xy) >= p.out)) { return; }
-  let uv = place(id.xy); let ratio = p.src * p.view.zw / p.out; var r = vec3f(0.0); let face = faced(uv);
-  if (face >= 1.0) { textureStore(o0, vec2i(id.xy), vec4f(clamp(redrawn(uv), vec3f(0.0), vec3f(1.0)), 1.0)); return; }
+  let uv = place(id.xy); let ratio = p.src * p.view.zw / p.out; var r = vec3f(0.0);
+  // From a face drawn for the last picture mostly the added detail is used, because the face itself moved. It follows the motion since then, and stays out where that is unclear.
+  let old = p.more.y > 0.5; var there = uv; var sure = 1.0; if (old && p.more.x > 0.0) { let m = textureSampleLevel(t2, samp, uv, 0.0); there += m.xy / p.src; sure = m.z; } let face = faced(there) * sure;
+  if (face >= 1.0 && !old) { textureStore(o0, vec2i(id.xy), vec4f(clamp(redrawn(uv), vec3f(0.0), vec3f(1.0)), 1.0)); return; }
   if (ratio.x > 1.3) { for (var y = 0; y < 3; y++) { for (var x = 0; x < 3; x++) { r += textureSampleLevel(t0, samp, uv + (vec2f(f32(x), f32(y)) - 1.0) / 3.0 * p.view.zw / p.out, 0.0).rgb; } } r /= 9.0; }
   else {
-    let x = uv * p.src - 0.5; let f = fract(x); let b = vec2i(floor(x)); var c: array<vec3f, 16>; var l: array<f32, 16>;
-    for (var i = 0; i < 16; i++) { c[i] = at(t0, b + vec2i(i % 4 - 1, i / 4 - 1)).rgb; l[i] = luma(c[i]); }
-    var j = vec3f(0.0);
-    for (var k = 0; k < 4; k++) { let i = 5 + (k & 1) + (k >> 1) * 4; let g = vec2f(l[i + 1] - l[i - 1], l[i + 4] - l[i - 4]); let w = select(1.0 - f.x, f.x, (k & 1) == 1) * select(1.0 - f.y, f.y, k >= 2); j += w * vec3f(g.x * g.x, g.y * g.y, g.x * g.y); }
-    let disc = sqrt((j.x - j.y) * (j.x - j.y) + 4.0 * j.z * j.z); let big = 0.5 * (j.x + j.y + disc); let coh = disc / (j.x + j.y + 0.0006); let an = 0.5 * atan2(2.0 * j.z, j.x - j.y); let dir = vec2f(cos(an), sin(an)); let st = coh * coh * smoothstep(0.0004, 0.006, big);
-    var w = 0.0; var lo = vec3f(1.0); var hi = vec3f(0.0);
-    for (var i = 0; i < 16; i++) {
-      let d = vec2f(f32(i % 4 - 1), f32(i / 4 - 1)) - f; let e = vec2f(dot(d, dir) * (1.0 + 0.2 * st), dot(d, vec2f(-dir.y, dir.x)) * (1.0 - 0.45 * st)); let z = min(length(e), 2.0) * 3.14159265;
-      let k = select(sin(z) * sin(0.5 * z) / (0.5 * z * z), 1.0, z < 1e-3); r += k * c[i]; w += k;
-      if (i == 5 || i == 6 || i == 9 || i == 10) { lo = min(lo, c[i]); hi = max(hi, c[i]); }
-    }
+    // Where the two sizes match there is nothing to work out.
+    let x = uv * p.src - 0.5; let near = round(x); if (all(abs(x - near) < vec2f(1e-3)) && face <= 0.0) { textureStore(o0, vec2i(id.xy), vec4f(clamp(at(t0, vec2i(near)).rgb, vec3f(0.0), vec3f(1.0)), 0.0)); return; }
+    // The 16 pixels around, read as four squares of 2 by 2: left or right (0, 1), upper or lower. Within a square the order is lower left, lower right, upper right, upper left.
+    let f = fract(x); let b = floor(x); let c00 = square(b); let c10 = square(b + vec2f(2.0, 0.0)); let c01 = square(b + vec2f(0.0, 2.0)); let c11 = square(b + vec2f(2.0, 2.0));
+    let l00 = luma4(c00); let l10 = luma4(c10); let l01 = luma4(c01); let l11 = luma4(c11);
+    let gx = vec4f(l10.xy - l00.xy, l11.wz - l01.wz); let gy = vec4f(l01.z - l00.z, l11.w - l10.w, l01.y - l00.y, l11.x - l10.x);
+    let at4 = vec4f((1.0 - f.x) * (1.0 - f.y), f.x * (1.0 - f.y), (1.0 - f.x) * f.y, f.x * f.y); let j = vec3f(dot(at4, gx * gx), dot(at4, gy * gy), dot(at4, gx * gy));
+    let disc = sqrt((j.x - j.y) * (j.x - j.y) + 4.0 * j.z * j.z); let big = 0.5 * (j.x + j.y + disc); let coh = disc / (j.x + j.y + 0.0006);
+    let turn = clamp((j.x - j.y) / max(disc, 1e-9), -1.0, 1.0); let dir = vec2f(sqrt(0.5 + 0.5 * turn), select(-1.0, 1.0, j.z >= 0.0) * sqrt(0.5 - 0.5 * turn)); let st = coh * coh * smoothstep(0.0004, 0.006, big); let squash = vec2f(1.0 + 0.2 * st, 1.0 - 0.45 * st);
+    let w00 = pull(vec2f(-1.0, -1.0) - f, dir, squash); let w10 = pull(vec2f(1.0, -1.0) - f, dir, squash); let w01 = pull(vec2f(-1.0, 1.0) - f, dir, squash); let w11 = pull(vec2f(1.0, 1.0) - f, dir, squash);
+    r = w00 * c00 + w10 * c10 + w01 * c01 + w11 * c11; let w = dot(w00 + w10 + w01 + w11, vec4f(1.0));
+    let n0 = vec3f(c00[0].y, c00[1].y, c00[2].y); let n1 = vec3f(c10[0].x, c10[1].x, c10[2].x); let n2 = vec3f(c01[0].z, c01[1].z, c01[2].z); let n3 = vec3f(c11[0].w, c11[1].w, c11[2].w); let lo = min(min(n0, n1), min(n2, n3)); let hi = max(max(n0, n1), max(n2, n3));
     r = r / w; let t = 0.15 * (hi - lo); r = clamp(r, lo - t, hi + t);
   }
-  if (face > 0.0) { r = mix(r, redrawn(uv), face); }
+  if (face > 0.0) { if (old) { r = mix(r, redrawn(there) + 0.7 * (r - cubic(t3, there).rgb), face); } else { r = mix(r, redrawn(uv), face); } }
   textureStore(o0, vec2i(id.xy), vec4f(clamp(r, vec3f(0.0), vec3f(1.0)), face));
 }
 fn skin(c: vec3f) -> f32 { // How much a color looks like skin of any shade: a narrow hue, whatever the brightness.

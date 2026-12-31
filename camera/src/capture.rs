@@ -95,7 +95,7 @@ impl Device {
             // Cameras that do not say use the standard-definition colors of the USB video standard.
             let colors = Colors { hd: t.GetUINT32(&MF_MT_YUV_MATRIX).is_ok_and(|m| m == MFVideoTransferMatrix_BT709.0 as u32) && mode.kind != Kind::Mjpg, full: mode.kind == Kind::Mjpg || t.GetUINT32(&MF_MT_VIDEO_NOMINAL_RANGE).is_ok_and(|r| r == MFNominalRange_0_255.0 as u32) };
             let slot: Shared = Default::default(); let stop = Arc::new(AtomicBool::new(false)); let dials = self.dials(); let (reader, s, st, source) = (self.reader.clone(), slot.clone(), stop.clone(), self.source.clone());
-            let thread = std::thread::Builder::new().name("hush-lens".into()).spawn(move || { let _ = CoInitializeEx(None, COINIT_MULTITHREADED); if let Err(e) = pull(&reader.0, mode, colors, &s, &st) { let mut q = s.0.lock().unwrap(); if !st.load(Relaxed) { q.dead = Some(e.to_string()); } s.1.notify_all(); } })?;
+            let thread = std::thread::Builder::new().name("hush-lens".into()).spawn(move || { crate::hurry(); let _ = CoInitializeEx(None, COINIT_MULTITHREADED); if let Err(e) = pull(&reader.0, mode, colors, &s, &st) { let mut q = s.0.lock().unwrap(); if !st.load(Relaxed) { q.dead = Some(e.to_string()); } s.1.notify_all(); } })?;
             Ok(Cam { mode, dials, slot, stop, source, thread: Some(thread) })
         }
     }

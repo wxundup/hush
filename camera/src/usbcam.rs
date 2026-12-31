@@ -56,7 +56,7 @@ impl UsbCam {
                     let _ = s.set_nonblocking(false); let _ = s.set_nodelay(true); let _ = s.set_read_timeout(Some(Duration::from_secs(5)));
                     let (shared, live, feed) = (shared.clone(), live.clone(), feed.clone());
                     // Listing requests come on their own connection, so each one gets a thread.
-                    thread::spawn(move || { if let Err(e) = serve(s, &shared, &feed, &live) { log::info!("usb camera connection ended: {e}"); } });
+                    thread::spawn(move || { crate::hurry(); if let Err(e) = serve(s, &shared, &feed, &live) { log::info!("usb camera connection ended: {e}"); } });
                 }
                 Err(_) => thread::sleep(Duration::from_millis(50)),
             }
@@ -161,7 +161,7 @@ fn serve(mut s: TcpStream, sh: &Shared, feed: &Mutex<dyn Feed>, live: &Mutex<Opt
     let _ = s.set_read_timeout(None); *live.lock() = s.try_clone().ok();
     let line: Line = Default::default();
     let r = s.try_clone().map(Mutex::new).and_then(|out| thread::scope(|sc| {
-        sc.spawn(|| pump(sh, &line, &out, feed));
+        sc.spawn(|| { crate::hurry(); pump(sh, &line, &out, feed) });
         let r = control(&mut s, sh, &line, &out);
         line.0.lock().unwrap().closed = true; line.1.notify_all(); r
     }));

@@ -6,8 +6,8 @@
 
 - Hush Camera now offers 4K at 30 pictures a second, for OBS and recordings.
 - 4K face detail: a stronger AI model draws your face at twice the size, while the rest of the picture is enlarged as before. It gives way by itself when your graphics card is busy.
-- Camera pictures take less time on the graphics card, most of all from 1080p webcams.
-- The outline of you is refreshed more often, because Hush now plans with the real frame rate of the webcam.
+- Camera pictures take less work on the graphics card.
+- The camera holds its speed better while a game or another program keeps the processor busy.
 
 ## 0.3.0
 
