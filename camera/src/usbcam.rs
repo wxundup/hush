@@ -161,7 +161,7 @@ fn serve(mut s: TcpStream, sh: &Shared, feed: &Mutex<dyn Feed>, live: &Mutex<Opt
     let _ = s.set_read_timeout(None); *live.lock() = s.try_clone().ok();
     let line: Line = Default::default();
     let r = s.try_clone().map(Mutex::new).and_then(|out| thread::scope(|sc| {
-        sc.spawn(|| { crate::hurry(); pump(sh, &line, &out, feed) });
+        sc.spawn(|| pump(sh, &line, &out, feed));
         let r = control(&mut s, sh, &line, &out);
         line.0.lock().unwrap().closed = true; line.1.notify_all(); r
     }));

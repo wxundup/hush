@@ -36,5 +36,5 @@ Asked for, and where it stands.
 - [x] Found on the way: 1080p pictures cost 9 ms more than needed (small memory blocks), and the time budget came from jittery camera clocks
 - [ ] 4K tried in OBS and with the real C920 (so far with a pretend webcam and ffmpeg)
 - [x] Graphics load cut: 1080p 23% to 15%, 4K with the face 57% to 31% (RTX 5070 Ti, pretend webcam)
-- [ ] Blue screen 0xD1 on 2026-12-30 at 21:39 during a camera test. Suspect: usbip-win2 0.9.8.1 in low-latency mode. Read the dump before testing or releasing
-- [ ] Release 0.4.0
+- [ ] Blue screen 0xD1 on 2026-12-30 at 21:39 during a camera test. Suspect: usbip-win2 0.9.8.1 in low-latency mode. Read the dump before the next test that plugs in virtual devices
+- [x] Released as 0.4.0
