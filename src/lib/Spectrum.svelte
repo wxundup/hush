@@ -22,7 +22,7 @@
       line(f.read.before); g.lineTo(w, h); g.lineTo(0, h); g.fillStyle = p.noise; g.globalAlpha = isEq ? 0.35 : 0.75; g.fill(); g.globalAlpha = 1;
       line(f.read.after); g.strokeStyle = p.voice; g.lineWidth = 2; g.lineJoin = 'round'; g.globalAlpha = isEq || id === 'autoTone' ? 0.55 : 1; g.stroke(); g.globalAlpha = 1;
     }
-    g.strokeStyle = p.ink; g.lineWidth = 2;
+    g.strokeStyle = p.ink; g.lineWidth = 2.5;
     if (isEq) { g.beginPath(); for (let x = 0; x <= w; x += 2) { const y = gy(eqCurve(s.eq as any, fOf(x, w))); x ? g.lineTo(x, y) : g.moveTo(x, y); } g.globalAlpha = s.eq.on ? 1 : 0.4; g.stroke(); g.globalAlpha = 1; }
     if (id === 'autoTone' && f) { g.beginPath(); f.read.curve.forEach((v, i) => { const x = xOf(centers[i], w), y = gy(v); if (!i) g.moveTo(0, y); g.lineTo(x, y); }); g.lineTo(w, gy(f.read.curve[10])); g.stroke(); }
     const shade = (a: number, b: number) => { g.fillStyle = p.ink; g.globalAlpha = 0.1; g.fillRect(a, 0, b - a, h); g.globalAlpha = 1; };
@@ -47,7 +47,7 @@
     else return; e.preventDefault();
   }
 </script>
-<figure>
+<figure class="deep">
   <div class="plot" bind:this={box} bind:clientWidth={w} style="height:{h}px">
     <canvas bind:this={canvas} aria-hidden="true"></canvas>
     {#if isEq}{#each bands as [b, name] (b)}
@@ -62,13 +62,13 @@
 </figure>
 <style>
   figure { margin: 0; }
-  .plot { position: relative; border-radius: 8px; background: var(--well); overflow: hidden; }
+  .plot { position: relative; background: var(--well); overflow: hidden; }
   canvas { width: 100%; height: 100%; display: block; }
-  button { position: absolute; width: 18px; height: 18px; margin: -9px; padding: 0; border: 3px solid var(--well); border-radius: 9px; background: var(--ink); cursor: grab; touch-action: none; }
+  button { position: absolute; width: 18px; height: 18px; margin: -9px; padding: 0; border: 3px solid var(--well); border-radius: 50%; background: var(--three); cursor: grab; touch-action: none; }
   button::after { content: ''; position: absolute; inset: -9px; }
   button:hover, .held { background: var(--voice); } .held { cursor: grabbing; } .dim { background: var(--faint); }
   .axis { position: relative; height: 18px; margin-top: 4px; color: var(--faint); font-size: 12px; } .axis span { position: absolute; transform: translateX(-50%); }
-  figcaption { display: flex; align-items: center; gap: 6px; margin-top: 4px; color: var(--soft); font-size: 13px; }
-  .k { width: 12px; height: 4px; border-radius: 2px; } .k:not(:first-child) { margin-left: 10px; }
+  figcaption { display: flex; align-items: center; gap: 6px; color: var(--soft); font-size: 13px; }
+  .k { width: 9px; height: 9px; border-radius: 50%; } .k:not(:first-child) { margin-left: 10px; }
   .raw { background: var(--noise); } .clean { background: var(--voice); } .ink { background: var(--ink); }
 </style>

@@ -3,12 +3,12 @@ import fs from 'node:fs'; import { execFileSync } from 'node:child_process'; imp
 process.chdir(fileURLToPath(new URL('.', import.meta.url)));
 const dir = 'app.hush.mic.sdPlugin', img = `${dir}/img`; fs.mkdirSync(img, { recursive: true });
 const icon = (n) => fs.readFileSync(`../node_modules/@phosphor-icons/core/assets/fill/${n}-fill.svg`, 'utf8').match(/<path.*\/>/)[0];
-const INK = '#ebedf0', SOFT = '#8b9098', VOICE = '#ecad63', BAD = '#f0837a', BG = '#141619';
+const INK = '#ebedf0', SOFT = '#8c9cb8', VOICE = '#f4a761', BAD = '#f0837a', BG = '#1a2d50';
 const key = (file, name, color, bg = BG, low = false) => fs.writeFileSync(`${img}/${file}.svg`, `<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144"><rect width="144" height="144" fill="${bg}"/><g fill="${color}" transform="translate(${low ? '44 14' : '36 36'}) scale(${low ? 0.21875 : 0.28125})">${icon(name)}</g></svg>`);
 const list = (file, name) => fs.writeFileSync(`${img}/${file}.svg`, `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 256 256" fill="#ffffff">${icon(name)}</svg>`);
 const one = (id, Name, Tooltip, off, on = off, colors = [INK, VOICE], names = ['Off', 'On'], more = {}) => {
   const named = more.PropertyInspectorPath !== undefined;
-  key(`${id}-0`, off, colors[0], BG, named); key(`${id}-1`, on, colors[1], BG, named); key(`${id}-closed`, off, '#4a4e54', BG, named); list(`${id}-list`, on);
+  key(`${id}-0`, off, colors[0], BG, named); key(`${id}-1`, on, colors[1], BG, named); key(`${id}-closed`, off, '#4a5d80', BG, named); list(`${id}-list`, on);
   const state = (i) => ({ Image: `img/${id}-${i}`, Name: names[i], TitleAlignment: named ? 'bottom' : 'middle', ShowTitle: true, FontSize: 11 });
   return { UUID: `app.hush.mic.${id}`, Name, Tooltip, Icon: `img/${id}-list`, Controllers: ['Keypad'], DisableAutomaticStates: true, States: names.length ? [state(0), state(1)] : [{ ...state(0), Name: undefined }], ...more };
 };

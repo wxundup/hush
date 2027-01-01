@@ -101,7 +101,7 @@ fn set_prefs(app: AppHandle, s: S, prefs: Prefs) -> Result<(), String> {
     let old = s.prefs.lock().clone(); let clips = s.sounds.lock().clone();
     if prefs.talk_key != old.talk_key && !keys::can_watch(&prefs.talk_key) { return Err("Hush cannot follow that key while you hold it. Pick another one.".into()); }
     if keys::list(&old, &clips) != keys::list(&prefs, &clips) && let Err(e) = keys::bind(&app, &prefs, &clips) { let _ = keys::bind(&app, &old, &clips); return Err(e); }
-    if old.theme != prefs.theme { paint_frame(&app, &prefs.theme); }
+    if (&old.theme, &old.color) != (&prefs.theme, &prefs.color) { paint_frame(&app, &prefs); }
     s.apply_prefs(&prefs); *s.prefs.lock() = prefs;
     Ok(())
 }
@@ -196,14 +196,28 @@ fn finish(app: &AppHandle) { if let Some(s) = app.try_state::<App>() { let _ = s
 
 fn show(app: &AppHandle) { if let Some(w) = app.get_webview_window("main") { let _ = w.show(); let _ = w.unminimize(); let _ = w.set_focus(); } }
 
+/// The ground and text color of a theme, as 0xRRGGBB. The same colors as in app.css.
+fn frame(color: &str, dark: bool) -> (u32, u32) {
+    match (color, dark) {
+        ("sage", true) => (0x92bc9a, 0x261322), ("sage", false) => (0xa9d1b8, 0x261322),
+        ("sky", true) => (0x81b7d9, 0x2a140a), ("sky", false) => (0xa4cbec, 0x2a140a),
+        ("rose", true) => (0xda9ca6, 0x032017), ("rose", false) => (0xecb6b8, 0x032017),
+        ("graphite", true) => (0x141619, 0xedf0f4), ("graphite", false) => (0xd7d9dd, 0x0d1b2d),
+        ("midnight", true) => (0x0b152b, 0xeef0f4), ("midnight", false) => (0xcfd9f2, 0x111a2d),
+        (_, true) => (0xe49e67, 0x101a2d), (_, false) => (0xefba85, 0x101a2d),
+    }
+}
 /// Makes the Windows title bar the same color as the app, so the window reads as one surface.
-fn paint_frame(app: &AppHandle, theme: &str) {
+fn paint_frame(app: &AppHandle, prefs: &store::Prefs) {
     use windows::Win32::{Foundation::{COLORREF, HWND}, Graphics::Dwm::*};
     let Some(w) = app.get_webview_window("main") else { return };
-    let _ = w.set_theme(match theme { "dark" => Some(tauri::Theme::Dark), "light" => Some(tauri::Theme::Light), _ => None });
-    let dark = match theme { "dark" => true, "light" => false, _ => w.theme().map(|t| t == tauri::Theme::Dark).unwrap_or(true) };
-    let (bg, fg) = if dark { (0x001d2017u32, 0x00e9eee8u32) } else { (0x00ebeee6, 0x001c2015) };
-    if let Ok(h) = w.hwnd() { unsafe { for (a, c) in [(DWMWA_CAPTION_COLOR, bg), (DWMWA_TEXT_COLOR, fg), (DWMWA_BORDER_COLOR, bg)] { let c = COLORREF(c); let _ = DwmSetWindowAttribute(HWND(h.0 as _), a, &c as *const _ as _, 4); } } }
+    let _ = w.set_theme(match &*prefs.theme { "dark" => Some(tauri::Theme::Dark), "light" => Some(tauri::Theme::Light), _ => None });
+    let dark = match &*prefs.theme { "dark" => true, "light" => false, _ => w.theme().map(|t| t == tauri::Theme::Dark).unwrap_or(true) };
+    let (bg, fg) = frame(&prefs.color, dark);
+    // Shows for a moment while the page loads.
+    let _ = w.set_background_color(Some(tauri::window::Color((bg >> 16) as u8, (bg >> 8) as u8, bg as u8, 255)));
+    let bgr = |c: u32| COLORREF((c & 0xff) << 16 | (c & 0xff00) | c >> 16);
+    if let Ok(h) = w.hwnd() { unsafe { for (a, c) in [(DWMWA_CAPTION_COLOR, bg), (DWMWA_TEXT_COLOR, fg), (DWMWA_BORDER_COLOR, bg)] { let c = bgr(c); let _ = DwmSetWindowAttribute(HWND(h.0 as _), a, &c as *const _ as _, 4); } } }
 }
 
 fn main() {
@@ -250,7 +264,7 @@ fn main() {
                 .build(app)?;
             if !own { tauri::async_runtime::spawn(update::watch(h.clone())); }
             sync_tray(&h);
-            paint_frame(&h, &saved.prefs.theme);
+            paint_frame(&h, &saved.prefs);
             if !(hidden && saved.prefs.start_hidden) { show(&h); }
 
             // Levels for the window, 30 times a second, only while someone can see it.
@@ -283,7 +297,7 @@ fn main() {
                     if s.prefs.lock().close_to_tray { api.prevent_close(); let _ = w.hide(); }
                     s.store.lock().write(&s.saved());
                 }
-                WindowEvent::ThemeChanged(_) => { let t = s.prefs.lock().theme.clone(); if t == "system" { paint_frame(app, &t); } }
+                WindowEvent::ThemeChanged(_) => { let p = s.prefs.lock().clone(); if p.theme == "system" { paint_frame(app, &p); } }
                 _ => {}
             }
         })

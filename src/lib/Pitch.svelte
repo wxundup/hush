@@ -16,12 +16,12 @@
     }
   });
 </script>
-<figure>
+<figure class="deep">
   <div class="plot" bind:clientWidth={w}><canvas bind:this={canvas} aria-hidden="true"></canvas>{#each lines as f (f)}<span style="top:{y(f, 112)}px">{f} Hz</span>{/each}</div>
-  <figcaption>{#if now[1]}<i class="in"></i>You, {now[0].toFixed(0)} Hz<i class="out"></i>What others hear, {now[1].toFixed(0)} Hz{:else}Switch it on and talk to see your pitch{/if}</figcaption>
+  <figcaption>{#if now[1]}<i class="in"></i>You, {now[0].toFixed(0)} Hz<i class="out"></i>Others hear, {now[1].toFixed(0)} Hz{:else}Switch it on and talk to see your pitch{/if}</figcaption>
 </figure>
 <style>
-  figure { margin: 0; } .plot { position: relative; height: 112px; border-radius: 8px; background: var(--well); overflow: hidden; } canvas { width: 100%; height: 100%; display: block; }
-  span { position: absolute; left: 8px; color: var(--faint); font-size: 12px; line-height: 14px; } figcaption { display: flex; align-items: center; gap: 6px; margin-top: 6px; color: var(--soft); font-size: 13px; }
-  i { width: 12px; height: 3px; border-radius: 2px; background: var(--noise); } .out { margin-left: 12px; background: var(--voice); }
+  figure { margin: 0; } .plot { position: relative; height: 112px; background: var(--well); overflow: hidden; } canvas { width: 100%; height: 100%; display: block; }
+  span { position: absolute; left: 12px; color: var(--faint); font-size: 12px; line-height: 14px; } figcaption { display: flex; align-items: center; gap: 6px; color: var(--soft); font-size: 13px; }
+  i { width: 9px; height: 9px; border-radius: 50%; background: var(--noise); } .out { margin-left: 12px; background: var(--voice); }
 </style>

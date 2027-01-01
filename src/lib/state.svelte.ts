@@ -86,7 +86,7 @@ class Hush {
     this.frame = f;
   }
   private push(k: string, v: number) { const t = (this.traces[k] ??= Array(TRACE).fill(0)); t.push(v); t.shift(); }
-  theme() { const t = this.prefs.theme; document.documentElement.toggleAttribute('data-light', t === 'light' || (t === 'system' && matchMedia('(prefers-color-scheme: light)').matches)); repaint(); }
+  theme() { const t = this.prefs.theme; document.documentElement.dataset.color = this.prefs.color; document.documentElement.toggleAttribute('data-light', t === 'light' || (t === 'system' && matchMedia('(prefers-color-scheme: light)').matches)); repaint(); }
 
   /** Call before changing the sound. Edits close together count as one step for undo. */
   remember(force = false, key = this.key) {

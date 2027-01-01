@@ -36,11 +36,11 @@
   </div>
 </div>
 <style>
-  .mixer { display: flex; flex-direction: column; height: 100%; padding: 12px 0 0 8px; } .top { display: flex; align-items: center; gap: 6px; padding: 0 20px 8px 12px; } .top > :global(.select) { flex: 1; } .top > :global(.select select) { width: 100%; } form { flex: 1; display: flex; gap: 6px; min-width: 0; } form .box { flex: 1; }
-  .search { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; height: 36px; padding: 0 10px; border-radius: 7px; background: var(--well); color: var(--soft); } .search:focus-within { outline: 2px solid var(--ink); }
-  .search input { flex: 1; min-width: 0; border: 0; outline: none; background: none; color: var(--ink); font: inherit; } input::placeholder { color: var(--faint); opacity: 1; } .all { display: flex; align-items: center; gap: 12px; margin-left: 12px; font-weight: 560; white-space: nowrap; }
-  .list { flex: 1; min-height: 0; overflow-y: auto; padding: 2px 0 20px; border-top: 1px solid var(--line); margin-left: -8px; padding-left: 8px; scrollbar-gutter: stable; } h3 { padding: 18px 12px 4px; color: var(--soft); font-size: 13.5px; font-weight: 500; }
-  .mixer { container-type: inline-size; } .strength { display: grid; grid-template-columns: minmax(126px, 0.7fr) minmax(0, 1fr) 68px 36px; align-items: center; gap: 10px; min-height: 44px; margin-top: 4px; padding: 0 12px; font-weight: 530; } .pct { text-align: right; }
-  @container (min-width: 470px) { .strength { grid-template-columns: minmax(126px, 0.7fr) minmax(0, 1fr) 66px 70px 36px; } }
-  .bypass { opacity: 0.55; } .none { padding: 24px 12px; color: var(--soft); }
+  .mixer { display: flex; flex-direction: column; height: 100%; padding: 14px 0 0 8px; container-type: inline-size; } .top { display: flex; align-items: center; gap: 6px; padding: 0 20px 8px 8px; } .top > :global(.select) { flex: 1; } .top > :global(.select select) { width: 100%; } form { flex: 1; display: flex; gap: 6px; min-width: 0; } form .box { flex: 1; }
+  .search { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; height: 36px; padding: 0 12px; border-radius: 11px; background: var(--well); color: var(--soft); } .search:focus-within { outline: 2px solid var(--ink); }
+  .search input { flex: 1; min-width: 0; border: 0; outline: none; background: none; color: var(--ink); font: inherit; } input::placeholder { color: var(--faint); opacity: 1; } .all { display: flex; align-items: center; gap: 12px; margin-left: 12px; font-weight: 620; white-space: nowrap; }
+  .list { flex: 1; min-height: 0; overflow-y: auto; padding: 2px 0 20px; border-top: 1px solid var(--line); margin-left: -8px; padding-left: 8px; scrollbar-gutter: stable; } h3 { padding: 16px 8px 5px; color: var(--soft); font-size: 13.5px; font-weight: 560; }
+  .strength { display: grid; grid-template-columns: minmax(158px, 0.7fr) minmax(0, 1fr) 62px 38px; align-items: center; gap: 10px; min-height: 44px; margin-top: 4px; padding: 0 10px 0 8px; font-weight: 620; } .pct { text-align: right; }
+  @container (min-width: 490px) { .strength { grid-template-columns: minmax(166px, 0.7fr) minmax(0, 1fr) 62px 70px 38px; } }
+  .bypass :global(.row), .bypass .strength { opacity: 0.6; } .none { padding: 24px 12px; color: var(--soft); }
 </style>

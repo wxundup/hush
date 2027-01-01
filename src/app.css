@@ -1,36 +1,63 @@
-/* Neutral graphite. Amber is only ever your cleaned signal, red only ever means muted, recording or broken. */
+/* A soft ground with quiet panels in it (`.deep`), from opposite sides of the color wheel.
+   A theme is only a set of hues and strengths; every color below is worked out from them. The names and swatches are in themes.ts.
+   --voice on a panel is only ever your cleaned voice, red only ever means muted, recording or broken.
+   The small badges carry the rest of the color: each group of settings has its own shape and tint, see shapes.ts. */
 :root {
-  --well: oklch(0.155 0.005 255); --side: oklch(0.178 0.005 255); --bg: oklch(0.2 0.006 255); --panel: oklch(0.228 0.006 255); --raised: oklch(0.275 0.007 255); --hover: oklch(0.32 0.008 255); --line: oklch(0.3 0.007 255);
-  --ink: oklch(0.945 0.004 255); --soft: oklch(0.76 0.008 255); --faint: oklch(0.64 0.01 255); --track: oklch(0.39 0.009 255); --fill: oklch(0.82 0.006 255); --knob: oklch(0.97 0.003 255);
-  --voice: oklch(0.79 0.12 70); --voice-ink: var(--voice); --on-voice: oklch(0.2 0.03 70); --noise: oklch(0.46 0.01 255); --bad: oklch(0.73 0.145 25); --bad-fill: oklch(0.53 0.175 26); --bad-soft: oklch(0.28 0.05 25);
-  --out: cubic-bezier(0.2, 0.8, 0.2, 1); color-scheme: dark;
+  /* g: ground, p: panel, v: voice, 1 to 4: tints of the badges. The number behind h is a hue, behind c a strength. */
+  --gh: 58; --gc: 1; --gl: 0; --ph: 262; --pc: 1; --vh: 62; --vc: 0.125; --h1: 60; --c1: 0.1; --h3: 236; --h4: 15; --n: 1;
+  --one: oklch(0.78 var(--c1) var(--h1)); --two: oklch(0.84 0.075 88); --three: oklch(0.79 0.06 var(--h3)); --four: oklch(0.79 0.06 var(--h4)); --on-tint: oklch(0.25 calc(0.045 * var(--n)) var(--ph)); --panel: oklch(0.3 calc(0.068 * var(--pc)) var(--ph));
+  --bg: oklch(0.755 calc(0.11 * var(--gc)) var(--gh)); --raised: oklch(0.83 calc(0.08 * var(--gc)) calc(var(--gh) + 7)); --hover: oklch(0.865 calc(0.068 * var(--gc)) calc(var(--gh) + 10)); --well: oklch(0.7 calc(0.105 * var(--gc)) calc(var(--gh) - 3)); --line: oklch(0.675 calc(0.102 * var(--gc)) calc(var(--gh) - 4)); --track: oklch(0.64 calc(0.097 * var(--gc)) calc(var(--gh) - 6));
+  --ink: oklch(0.22 0.04 var(--ph)); --soft: oklch(0.3 0.042 var(--ph)); --faint: oklch(0.36 0.042 var(--ph)); --fill: oklch(0.38 calc(0.085 * var(--pc)) var(--ph)); --knob: #fff; --pick: var(--panel); --on-pick: #fff;
+  --main: var(--panel); --main-over: oklch(0.36 calc(0.07 * var(--pc)) var(--ph)); --on-main: #fff; --bad: oklch(0.39 0.13 25); --bad-fill: oklch(0.52 0.15 25);
+  --out: cubic-bezier(0.2, 0.8, 0.2, 1); color-scheme: light;
 }
-:root[data-light] {
-  --well: oklch(0.925 0.004 255); --side: oklch(0.945 0.004 255); --bg: oklch(0.985 0.002 255); --panel: oklch(0.965 0.003 255); --raised: oklch(0.925 0.005 255); --hover: oklch(0.89 0.006 255); --line: oklch(0.885 0.005 255);
-  --ink: oklch(0.23 0.008 255); --soft: oklch(0.43 0.01 255); --faint: oklch(0.52 0.01 255); --track: oklch(0.78 0.008 255); --fill: oklch(0.38 0.01 255); --knob: #fff;
-  --voice: oklch(0.67 0.145 60); --voice-ink: oklch(0.5 0.12 55); --on-voice: #fff; --noise: oklch(0.74 0.008 255); --bad: oklch(0.5 0.18 27); --bad-soft: oklch(0.93 0.03 25); color-scheme: light;
+:root[data-color='sage'] { --gh: 150; --gc: 0.6; --ph: 335; --pc: 0.75; --vh: 148; --vc: 0.11; --h1: 150; --c1: 0.075; }
+:root[data-color='sky'] { --gh: 236; --gc: 0.68; --ph: 45; --pc: 0.62; --vh: 232; --vc: 0.1; --h1: 234; --c1: 0.08; --h3: 52; }
+:root[data-color='rose'] { --gh: 8; --gc: 0.68; --ph: 168; --pc: 0.66; --vh: 82; --vc: 0.115; --h1: 8; --c1: 0.085; --h4: 150; }
+:root[data-color='graphite'] { --gh: 255; --gc: 0.07; --gl: 0.06; --ph: 255; --pc: 0.12; --vh: 70; --vc: 0.12; --h1: 66; --n: 0.25; }
+:root[data-color='midnight'] { --gh: 262; --gc: 0.4; --gl: 0.06; --ph: 264; --pc: 0.95; --vh: 215; --vc: 0.095; --h1: 222; --c1: 0.075; --h3: 170; }
+/* The two dark grounds. Here the controls outside the panels are pale as well. */
+:root:is([data-color='graphite'], [data-color='midnight']):not([data-light]) {
+  --bg: oklch(0.2 calc(0.05 * var(--pc)) var(--ph)); --raised: oklch(0.3 calc(0.06 * var(--pc)) var(--ph)); --hover: oklch(0.35 calc(0.064 * var(--pc)) var(--ph)); --well: oklch(0.155 calc(0.04 * var(--pc)) var(--ph)); --line: oklch(0.3 calc(0.05 * var(--pc)) var(--ph)); --track: oklch(0.42 calc(0.055 * var(--pc)) var(--ph));
+  --ink: oklch(0.955 calc(0.006 * var(--n)) var(--ph)); --soft: oklch(0.8 calc(0.018 * var(--n)) var(--ph)); --faint: oklch(0.72 calc(0.022 * var(--n)) var(--ph)); --fill: oklch(0.86 calc(0.02 * var(--n)) var(--ph)); --knob: var(--on-tint); --pick: var(--fill); --on-pick: var(--on-tint);
+  --main: var(--fill); --main-over: oklch(0.92 calc(0.015 * var(--n)) var(--ph)); --on-main: var(--on-tint); --bad: oklch(0.77 0.105 22); color-scheme: dark;
+}
+:root .deep {
+  --bg: var(--panel); --raised: oklch(0.365 calc(0.06 * var(--pc)) var(--ph)); --hover: oklch(0.415 calc(0.064 * var(--pc)) var(--ph)); --well: oklch(0.25 calc(0.047 * var(--pc)) var(--ph)); --line: oklch(0.365 calc(0.055 * var(--pc)) var(--ph)); --track: oklch(0.45 calc(0.055 * var(--pc)) var(--ph));
+  --ink: oklch(0.96 0.008 75); --soft: oklch(0.82 calc(0.022 * var(--n)) var(--ph)); --faint: oklch(0.74 calc(0.03 * var(--n)) var(--ph)); --fill: oklch(0.86 calc(0.035 * var(--n)) var(--gh)); --knob: var(--on-tint); --pick: var(--fill); --on-pick: var(--on-tint);
+  --main: var(--fill); --main-over: oklch(0.91 calc(0.03 * var(--n)) var(--gh)); --on-main: var(--on-tint); --voice: oklch(0.8 var(--vc) var(--vh)); --noise: oklch(0.53 calc(0.06 * var(--pc)) var(--ph)); --bad: oklch(0.77 0.105 22); color-scheme: dark;
+  background: var(--bg); color: var(--ink);
+}
+:root[data-light] { --bg: oklch(calc(0.825 + var(--gl)) calc(0.092 * var(--gc)) calc(var(--gh) + 8)); --raised: oklch(calc(0.895 + var(--gl)) calc(0.05 * var(--gc)) calc(var(--gh) + 16)); --hover: oklch(calc(0.925 + var(--gl)) calc(0.038 * var(--gc)) calc(var(--gh) + 18)); --well: oklch(calc(0.785 + var(--gl)) calc(0.08 * var(--gc)) calc(var(--gh) + 7)); --line: oklch(calc(0.755 + var(--gl)) calc(0.08 * var(--gc)) calc(var(--gh) + 5)); --track: oklch(calc(0.71 + var(--gl)) calc(0.08 * var(--gc)) calc(var(--gh) + 2)); }
+:root[data-light] .deep {
+  --one: oklch(0.6 calc(var(--c1) + 0.02) var(--h1)); --two: oklch(0.6 0.095 82); --three: oklch(0.55 0.085 var(--h3)); --four: oklch(0.58 0.1 var(--h4)); --on-tint: #fff;
+  --bg: oklch(calc(0.945 + var(--gl) / 2) calc(0.014 * var(--n)) var(--ph)); --raised: oklch(0.89 calc(0.025 * var(--n)) var(--ph)); --hover: oklch(0.855 calc(0.032 * var(--n)) var(--ph)); --well: oklch(0.91 calc(0.02 * var(--n)) var(--ph)); --line: oklch(0.875 calc(0.022 * var(--n)) var(--ph)); --track: oklch(0.77 calc(0.035 * var(--n)) var(--ph));
+  --ink: oklch(0.22 calc(0.04 * var(--n)) var(--ph)); --soft: oklch(0.41 calc(0.045 * var(--n)) var(--ph)); --faint: oklch(0.48 calc(0.045 * var(--n)) var(--ph)); --fill: oklch(0.38 calc(0.085 * var(--pc)) var(--ph)); --pick: var(--panel); --main: var(--panel); --main-over: oklch(0.36 calc(0.07 * var(--pc)) var(--ph)); --voice: oklch(0.64 calc(var(--vc) + 0.01) var(--vh)); --noise: oklch(0.76 calc(0.045 * var(--n)) var(--ph)); --bad: oklch(0.5 0.16 25); color-scheme: light;
 }
 * { box-sizing: border-box; }
 html, body, #app { height: 100%; margin: 0; }
 body { background: var(--bg); color: var(--ink); font: 450 14.5px/1.45 'Hanken Grotesk Variable', sans-serif; font-variant-numeric: tabular-nums; overflow: hidden; user-select: none; -webkit-font-smoothing: antialiased; }
 h1, h2, h3, p { margin: 0; }
-h2 { font-size: 18px; font-weight: 620; line-height: 1.25; letter-spacing: -0.005em; text-wrap: balance; }
+h2 { font-size: 20px; font-weight: 680; line-height: 1.2; letter-spacing: -0.012em; text-wrap: balance; }
 h3 { font-size: 14.5px; font-weight: 600; }
 button, select { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 ::selection { background: var(--ink); color: var(--bg); }
 ::-webkit-scrollbar { width: 12px; } ::-webkit-scrollbar-thumb { border: 4px solid transparent; border-radius: 6px; background: var(--track) content-box; } ::-webkit-scrollbar-thumb:hover { background-color: var(--faint); }
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 14px; border: 1px solid transparent; border-radius: 7px; background: var(--raised); color: var(--ink); font: inherit; font-weight: 560; white-space: nowrap; transition: background 120ms, border-color 120ms; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 14px; border: 1px solid transparent; border-radius: 11px; background: var(--raised); color: var(--ink); font: inherit; font-weight: 580; white-space: nowrap; transition: background 120ms, border-color 120ms; }
 .btn:hover:not(:disabled) { background: var(--hover); } .btn:active:not(:disabled) { background: var(--track); }
 .btn:disabled { opacity: 0.45; cursor: default; }
-.btn.main, .btn.main:hover:not(:disabled) { background: var(--ink); color: var(--bg); } .btn.main:hover:not(:disabled) { background: color-mix(in oklab, var(--ink) 88%, var(--bg)); }
-.btn.lit { border-color: var(--soft); background: var(--hover); }
+.btn.main { background: var(--main); color: var(--on-main); } .btn.main:hover:not(:disabled), .btn.main:active:not(:disabled) { background: var(--main-over); }
+.btn.lit, .btn.lit:hover:not(:disabled) { background: var(--pick); color: var(--on-pick); }
 .btn.plain { background: none; color: var(--soft); } .btn.plain:hover:not(:disabled) { color: var(--ink); background: var(--raised); }
 .btn.hot, .btn.hot:hover:not(:disabled) { background: var(--bad-fill); color: #fff; }
-.btn.icon { width: 36px; padding: 0; }
-.box { height: 36px; min-width: 0; padding: 0 12px; border: 1px solid transparent; border-radius: 7px; background: var(--well); color: var(--ink); font: inherit; } .box::placeholder { color: var(--faint); opacity: 1; }
-/* Every working page: the signal and the chosen setting on the left, the whole list on the right. */
-.split { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) clamp(392px, 40%, 560px); } .split > .left { display: flex; flex-direction: column; min-width: 0; min-height: 0; } .split > aside { min-width: 0; min-height: 0; border-left: 1px solid var(--line); background: var(--panel); }
-.detail { flex: 1; min-height: 0; overflow-y: auto; border-top: 1px solid var(--line); }
+.btn.icon { width: 36px; padding: 0; border-radius: 50%; }
+.box { height: 36px; min-width: 0; padding: 0 12px; border: 1px solid transparent; border-radius: 11px; background: var(--well); color: var(--ink); font: inherit; } .box::placeholder { color: var(--faint); opacity: 1; }
+/* Every working page: the signal and the chosen setting on orange, the whole list on blue. */
+.split { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) clamp(408px, 41.5%, 580px); gap: 18px; padding: 12px 12px 0 6px; } .split > .left { display: flex; flex-direction: column; gap: 12px; min-width: 0; min-height: 0; } .split > aside { min-width: 0; min-height: 0; border-radius: 24px; overflow: hidden; }
+.detail { flex: 1; min-height: 0; overflow-y: auto; scrollbar-gutter: stable; }
+/* A fade at the edge. A mask would do the same, but makes the graphs above it expensive to redraw. */
+.fade::after { content: ''; position: sticky; bottom: 0; display: block; height: 18px; margin-top: -18px; background: linear-gradient(transparent, var(--bg)); pointer-events: none; }
+figure.deep { border-radius: 18px; overflow: hidden; } figure.deep figcaption { padding: 8px 14px 11px; }
 .soft { color: var(--soft); }
-@media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; } }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; } }

@@ -32,12 +32,12 @@
   .slider { position: relative; display: grid; grid-template-columns: 1fr 86px; align-items: center; gap: 12px; }
   .compact { grid-template-columns: 1fr; }
   .range { appearance: none; width: 100%; height: 30px; margin: 0; background: none; cursor: pointer; }
-  .range::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--fill) calc(7px + (100% - 14px) * var(--at)), var(--track) 0); }
-  .range::-webkit-slider-thumb { appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 7px; background: var(--ink); transition: box-shadow 120ms; }
-  .range:hover::-webkit-slider-thumb, .range:active::-webkit-slider-thumb { box-shadow: 0 0 0 4px color-mix(in oklab, var(--ink) 18%, transparent); }
+  .range::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(to right, var(--fill) calc(8px + (100% - 16px) * var(--at)), var(--track) 0); }
+  .range::-webkit-slider-thumb { appearance: none; width: 16px; height: 16px; margin-top: -5px; border: 3px solid var(--fill); border-radius: 50%; background: #fff; transition: box-shadow 120ms; }
+  .range:hover::-webkit-slider-thumb, .range:active::-webkit-slider-thumb { box-shadow: 0 0 0 4px color-mix(in oklab, var(--fill) 32%, transparent); }
   .range:focus-visible { outline: none; }
   .range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--ink); }
-  .mark { position: absolute; left: calc(7px + (100% - 98px - 14px) * var(--at)); bottom: 1px; width: 2px; height: 5px; margin-left: -1px; background: var(--faint); pointer-events: none; }
+  .mark { position: absolute; left: calc(8px + (100% - 98px - 16px) * var(--at)); bottom: 0; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--faint); pointer-events: none; }
   .value { display: flex; align-items: baseline; justify-content: flex-end; gap: 1px; color: var(--soft); cursor: text; white-space: nowrap; }
   .value input { width: 5ch; padding: 3px 4px; border: 0; border-radius: 4px; background: none; color: var(--ink); font: inherit; font-weight: 560; text-align: right; }
   .value input:hover, .value input:focus { background: var(--raised); }

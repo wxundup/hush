@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Channel, invoke } from '@tauri-apps/api/core';
-  import Icon from './Icon.svelte'; import { hush } from './state.svelte';
+  import Badge from './Badge.svelte'; import Icon from './Icon.svelte'; import { hush } from './state.svelte';
   /** `wipe` above 0 shows the plain camera on the left of that line. */
   let { wipe = $bindable(0) }: { wipe?: number } = $props();
   let box = $state<HTMLElement>(), canvas = $state<HTMLCanvasElement>(), drag = $state(false), seen = $state(false), busy = false;
@@ -27,20 +27,20 @@
       <div class="cut" style="left:{wipe * 100}%" role="slider" tabindex="0" aria-label="Compare" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(wipe * 100)} onkeydown={(e) => { const d = { ArrowLeft: -0.02, ArrowRight: 0.02 }[e.key]; if (d) { e.preventDefault(); wipe = Math.min(0.99, Math.max(0.01, wipe + d)); } }}><i><Icon name="arrows-left-right" size={18} /></i></div>
     {/if}
     {#if !live || !seen}
-      <div class="state" role={s.error ? 'alert' : 'status'}>
-        {#if s.covered}<Icon name="video-camera-slash" size={36} /><h2>Your camera is covered</h2><p>The real camera is switched off. Other apps see a dark card.</p><button class="btn" type="button" onclick={() => hush.act('cover')}>Uncover</button>
+      <div class="state deep" role={s.error ? 'alert' : 'status'}>
+        {#if s.covered}<Badge mark={['circle', 'one']} icon="video-camera-slash" size={72} /><h2>Your camera is covered</h2><p>The real camera is switched off. Other apps see a dark card.</p><button class="btn" type="button" onclick={() => hush.act('cover')}>Uncover</button>
         {:else if s.phase === 'testing'}<h2>Trying every setting your camera has</h2><p>{s.progress ? `${s.progress[0] + 1} of ${s.progress[1]}` : ''}</p><progress max={s.progress?.[1] ?? 1} value={s.progress?.[0] ?? 0}></progress><button class="btn" type="button" onclick={() => invoke('camera_test', { on: false })}>Stop</button>
-        {:else if s.phase === 'missing'}<Icon name="webcam" size={36} /><h2>{s.error}</h2><p>It shows up here as soon as you plug it in.</p>
+        {:else if s.phase === 'missing'}<Badge mark={['circle', 'one']} icon="webcam" size={72} /><h2>{s.error}</h2>
         {:else if s.phase === 'failed'}<h2>The camera is not working</h2><p>{s.error}</p>{#if blocked}<button class="btn" type="button" onclick={() => invoke('open_windows', { page: 'camera' })}>Open Windows settings</button>{/if}
         {:else}<h2>Starting your camera</h2>{/if}
       </div>
     {/if}
   </div>
 <style>
-  .box { position: relative; width: 100%; height: 100%; background: #000; overflow: hidden; touch-action: none; } .wiping { cursor: ew-resize; }
+  .box { position: relative; width: 100%; height: 100%; overflow: hidden; touch-action: none; } .box:has(.seen) { background: #000; } .wiping { cursor: ew-resize; }
   canvas { display: block; width: 100%; height: 100%; object-fit: contain; visibility: hidden; } .seen { visibility: visible; }
-  .state { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 8px; padding: 24px; background: var(--well); color: var(--soft); text-align: center; } .state h2 { max-width: 22em; color: var(--ink); } .state p { max-width: 48ch; text-wrap: pretty; } .state .btn { margin-top: 8px; }
-  progress { appearance: none; width: 260px; height: 8px; border: 0; } progress::-webkit-progress-bar { border-radius: 4px; background: var(--track); } progress::-webkit-progress-value { border-radius: 4px; background: var(--ink); transition: width 200ms; }
+  .state { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 8px; padding: 24px; color: var(--soft); text-align: center; } .state h2 { max-width: 22em; color: var(--ink); } .state p { max-width: 48ch; text-wrap: pretty; } .state .btn { margin-top: 8px; }
+  progress { appearance: none; width: 260px; height: 8px; border: 0; } progress::-webkit-progress-bar { border-radius: 4px; background: var(--track); } progress::-webkit-progress-value { border-radius: 4px; background: var(--fill); transition: width 200ms; }
   .cut { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #fff; outline-offset: 4px; } .cut i { position: absolute; top: 50%; left: -16px; display: grid; place-items: center; width: 34px; height: 34px; margin-top: -17px; border-radius: 17px; background: #fff; color: #16181b; }
-  .tag { position: absolute; bottom: 10px; left: 10px; padding: 3px 8px; border-radius: 6px; background: rgb(12 13 15 / 0.72); color: #fff; font-size: 13px; font-weight: 600; } .right { left: auto; right: 10px; }
+  .tag { position: absolute; bottom: 14px; left: 14px; padding: 3px 9px; border-radius: 8px; background: rgb(12 13 15 / 0.72); color: #fff; font-size: 13px; font-weight: 600; } .right { left: auto; right: 14px; }
 </style>

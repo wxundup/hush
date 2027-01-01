@@ -4,10 +4,13 @@
 
 ## 0.5.0
 
-- Hush is redesigned: calmer, easier to read, and the same on every page. Your sound or picture is on the left with the chosen setting under it, and the whole list of settings is always on the right.
+- Hush is redesigned: a soft orange with calm blue panels, easier to read, and the same on every page. Your sound or picture is on the left with the chosen setting under it, and the whole list of settings is always on the right.
+- Six themes in Settings: Orange, Sage, Sky, Rose, Graphite and Midnight, each with dark or light panels.
+- Much less explaining text. What is left tells you something you need to know.
+- Every setting has its icon again. Settings that belong together share a shape and a color, so you find a group at a glance.
 - The side bar says what each part is doing, for example whether an app is listening to your mic.
 - New Live page with your camera, your voice and your sounds together, for while you stream.
-- Mute, cover the camera, save the last 30 seconds and record are at the bottom of every page.
+- Mute, cover the camera, save the last 30 seconds and record are round buttons at the bottom of every page, next to a row of dots that shows how loud you are.
 - The voice changer has a map: drag your voice between deeper and higher, and between a smaller and a bigger body.
 - Sounds are a list, with name, shortcut and volume right there.
 - Ctrl+1 to Ctrl+6 switch pages. Moving through number boxes with the Tab key no longer switches settings on.

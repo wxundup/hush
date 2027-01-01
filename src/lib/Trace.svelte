@@ -16,16 +16,16 @@
     const y = (v: number) => (name === 'clip' ? v * h : zero - (v / span) * (both ? h / 2 : h));
     g.beginPath(); g.moveTo(0, zero); t.forEach((v, i) => g.lineTo((i / (t.length - 1)) * w, y(v))); g.lineTo(w, zero); g.closePath();
     g.fillStyle = p.fill; g.globalAlpha = 0.35; g.fill(); g.globalAlpha = 1;
-    g.beginPath(); t.forEach((v, i) => { const x = (i / (t.length - 1)) * w; i ? g.lineTo(x, y(v)) : g.moveTo(x, y(v)); }); g.strokeStyle = p.ink; g.lineWidth = 1.5; g.stroke();
+    g.beginPath(); t.forEach((v, i) => { const x = (i / (t.length - 1)) * w; i ? g.lineTo(x, y(v)) : g.moveTo(x, y(v)); }); g.strokeStyle = p.fill; g.lineWidth = 2; g.stroke();
   });
 </script>
-<figure>
+<figure class="deep">
   <div class="plot" bind:clientWidth={w}><canvas bind:this={canvas} aria-hidden="true"></canvas>
     {#if name !== 'clip'}<span class="top">{both ? `+${span}` : '0'} dB</span><span class="low">&minus;{span} dB</span>{/if}</div>
   <figcaption>{text}</figcaption>
 </figure>
 <style>
-  figure { margin: 0; } .plot { position: relative; height: 112px; border-radius: 8px; background: var(--well); overflow: hidden; } canvas { width: 100%; height: 100%; display: block; }
-  span { position: absolute; left: 8px; color: var(--faint); font-size: 12px; } .top { top: 4px; } .low { bottom: 4px; }
-  figcaption { margin-top: 6px; color: var(--soft); font-size: 13px; }
+  figure { margin: 0; } .plot { position: relative; height: 112px; background: var(--well); overflow: hidden; } canvas { width: 100%; height: 100%; display: block; }
+  span { position: absolute; left: 12px; color: var(--faint); font-size: 12px; } .top { top: 4px; } .low { bottom: 4px; }
+  figcaption { color: var(--soft); font-size: 13px; }
 </style>

@@ -41,8 +41,11 @@ Asked for, and where it stands.
 
 ## Asked on 2026-12-30: redesign for streamers and Steam (branch `redesign`)
 - [x] First try, with a mascot and bright colors: rejected on 2026-12-31 as immature. The user wants mature, quiet, very useful and readable
-- [x] Second try: neutral graphite, amber only for the cleaned signal, red only for muted, recording or broken
+- [x] Second try: neutral graphite. Accepted on 2027-01-01 as the direction for layout and behavior
+- [x] Asked on 2027-01-01: icons next to the settings, circles and other shapes, warm orange ground with blue against it. Then "calm down on the color": soft orange, quiet blue, one pale tone for all switches and sliders
 - [x] Same layout on Voice, Camera and Files, Live page, side bar with live status, bottom bar, voice map, sounds as a list
+- [x] No pattern in the background, and no explaining text where the name says it already
+- [x] Six themes, each with dark or light panels
 - [x] App, tray, installer and Stream Deck pictures
 - [ ] Seen with the real microphone and webcam
 - [ ] Released as 0.5.0

@@ -17,7 +17,7 @@
   <section class="left" aria-label="Your voice">
     <Setup />
     <div class="way"><Select label="Microphone to clean" value={hush.chosen.input} options={inputs()} change={(v) => hush.setDevices({ input: v })} /><Icon name="arrow-right" size={18} /><Select label="Where the clean voice goes" value={hush.chosen.output} options={outputs()} change={pickOutput} /></div>
-    <div class={['signal', { broken: problem }]}>
+    <div class={['signal', problem ? 'broken' : 'deep']}>
       {#if problem}<div class="problem" role="alert"><p>{problem}</p>
         {#if st.error}<button class="btn" type="button" onclick={() => invoke('reconnect')}>Try again</button>{/if}
         {#if blocked || !st.error}<button class="btn" type="button" onclick={() => invoke('open_windows', { page: blocked ? 'privacy' : 'sound' })}>{blocked ? 'Open privacy settings' : 'Windows sound settings'}</button>{/if}</div>
@@ -38,16 +38,17 @@
       {#if f && f.listen !== 'off'}<Choice label="What you hear" value={f.original ? 'original' : 'clean'} options={[{ value: 'original', label: 'Original' }, { value: 'clean', label: 'Clean' }]} change={(v) => hush.original(v === 'original')} />{/if}
       <button class="btn" type="button" disabled={busy || !st.running} title="Listens to your room and your voice for 15 seconds, and sets everything to match" onclick={() => hush.startCheck()}><Icon name="magic-wand" size={18} />Tune to my mic</button>
     </div>
-    {#if st.notice || (!problem && (pick || (st.outputName && st.output !== 'hush')))}<p class="hint">{#if st.notice}{st.notice}{:else if pick}{f?.usbStreaming ? `An app is listening to “${pick}”.` : `Pick “${pick}” as the microphone in Discord, OBS or your game.`}{:else}Your clean voice plays out loud on this device.{/if}</p>{/if}
-    <div class="detail">{#if checking}<div class="check"><MicCheck /></div>{:else}{#key hush.selected}<Details f={byId[hush.selected] ?? byId.noise} />{/key}{/if}</div>
+    {#if st.notice || (!problem && ((pick && !f?.usbStreaming) || (!pick && st.outputName && st.output !== 'hush')))}<p class="hint">{#if st.notice}{st.notice}{:else if pick}Pick “{pick}” as the microphone in Discord, OBS or your game.{:else}Your clean voice plays out loud on this device.{/if}</p>{/if}
+    <div class="detail fade">{#if checking}<div class="check"><MicCheck /></div>{:else}{#key hush.selected}<Details f={byId[hush.selected] ?? byId.noise} />{/key}{/if}</div>
   </section>
-  <aside aria-label="Voice settings"><Mixer /></aside>
+  <aside class="deep" aria-label="Voice settings"><Mixer /></aside>
 </div>
 <style>
-  .way { display: flex; align-items: center; gap: 10px; padding: 12px 20px 0; color: var(--faint); } .way > :global(.select) { flex: 1 1 0; } .way :global(select) { width: 100%; }
-  .signal { display: grid; grid-template-columns: minmax(0, 1fr) 172px; gap: 20px; flex: none; height: clamp(112px, 21vh, 220px); padding: 12px 20px 0; } .wave { min-width: 0; border-radius: 8px; background: var(--well); overflow: hidden; }
-  .signal.broken { grid-template-columns: 1fr; height: auto; min-height: 112px; } .problem { display: flex; flex-wrap: wrap; align-content: center; align-items: center; gap: 10px; padding: 14px 18px; border-radius: 8px; background: var(--bad-soft); } .problem p { flex: 1 1 200px; font-weight: 530; text-wrap: pretty; }
-  dl { display: grid; align-content: center; gap: 8px; margin: 0; } dl div { display: flex; justify-content: space-between; gap: 8px; white-space: nowrap; } dt { display: flex; align-items: center; gap: 7px; color: var(--soft); } dd { margin: 0; font-weight: 600; } .bad { color: var(--bad); } i { width: 8px; height: 8px; border-radius: 2px; } .raw { background: var(--noise); } .clean { background: var(--voice); }
-  .tools { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 20px 0; } .hint { padding: 8px 20px 0; color: var(--soft); } .detail { margin-top: 14px; } .check { max-width: 620px; padding: 20px; }
-  @media (max-width: 1000px) { .signal:not(.broken) { grid-template-columns: minmax(0, 1fr) 150px; gap: 14px; } .tools :global(.icon) { display: none; } .tools .icon :global(.icon) { display: inline-grid; } .tools .btn:not(.icon) { padding: 0 11px; } dl { gap: 4px; font-size: 13.5px; } }
+  .way { display: flex; align-items: center; gap: 10px; color: var(--soft); } .way > :global(.select) { flex: 1 1 0; } .way :global(select) { width: 100%; }
+  .signal { display: grid; grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr) 176px; gap: 18px; flex: none; height: clamp(124px, 22vh, 230px); padding-right: 20px; border-radius: 24px; overflow: hidden; } .wave { min-width: 0; }
+  .signal.broken { grid-template: auto / 1fr; height: auto; min-height: 112px; padding: 0; } .problem { display: flex; flex-wrap: wrap; align-content: center; align-items: center; gap: 10px; padding: 16px 20px; background: var(--bad-fill); color: #fff; } .problem p { flex: 1 1 200px; font-weight: 600; text-wrap: pretty; }
+  dl { display: grid; align-content: center; gap: 9px; margin: 0; } dl div { display: flex; justify-content: space-between; gap: 8px; white-space: nowrap; } dt { display: flex; align-items: center; gap: 7px; color: var(--soft); } dd { margin: 0; font-weight: 660; } .bad { color: var(--bad); } i { width: 10px; height: 10px; border-radius: 50%; } .raw { background: var(--noise); } .clean { background: var(--voice); }
+  .tools { display: flex; flex-wrap: wrap; gap: 8px; } .hint { margin-top: -4px; color: var(--soft); } .check { max-width: 620px; padding: 12px 4px 20px; }
+  @media (max-width: 1000px) { .signal:not(.broken) { grid-template-columns: minmax(0, 1fr) 150px; gap: 12px; padding-right: 14px; } .tools :global(.icon) { display: none; } .tools .icon :global(.icon) { display: inline-grid; } .tools .btn:not(.icon) { padding: 0 9px; } dl { gap: 4px; font-size: 13.5px; } }
+  @media (max-height: 680px) { .hint { display: none; } }
 </style>

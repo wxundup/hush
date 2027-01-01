@@ -7,7 +7,8 @@ use std::path::{Path, PathBuf};
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Prefs {
-    pub theme: String, pub close_to_tray: bool, pub start_hidden: bool, pub preset: String, pub tray_hint: bool, pub welcomed: bool,
+    /// `theme` is how bright the panels are, `color` which set of colors.
+    pub theme: String, pub color: String, pub close_to_tray: bool, pub start_hidden: bool, pub preset: String, pub tray_hint: bool, pub welcomed: bool,
     pub mute_key: String, pub toggle_key: String, pub voice_key: String, pub record_key: String, pub replay_key: String, pub stop_key: String, pub cover_key: String, pub look_key: String, pub blur_key: String,
     /// "open", "talk" (push to talk) or "mute" (push to mute). The key for it is watched, never taken from the game.
     pub talk: String, pub talk_key: String, pub talk_release: f32,
@@ -18,7 +19,7 @@ pub struct Prefs {
     pub tools: bool,
 }
 impl Default for Prefs {
-    fn default() -> Self { Self { theme: "system".into(), close_to_tray: true, start_hidden: true, preset: "studio".into(), tray_hint: false, welcomed: false,
+    fn default() -> Self { Self { theme: "system".into(), color: "orange".into(), close_to_tray: true, start_hidden: true, preset: "studio".into(), tray_hint: false, welcomed: false,
         mute_key: String::new(), toggle_key: String::new(), voice_key: String::new(), record_key: String::new(), replay_key: String::new(), stop_key: String::new(), cover_key: String::new(), look_key: String::new(), blur_key: String::new(),
         talk: "open".into(), talk_key: String::new(), talk_release: 200.0, cues: false, remind: false, hear_sounds: true, sound_volume: 0.0, updates: true, tools: false } }
 }

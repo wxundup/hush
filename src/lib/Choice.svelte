@@ -10,9 +10,9 @@
   {#each options as o (o.value)}<button type="button" role="radio" aria-checked={o.value === value} tabindex={o.value === value ? 0 : -1} onclick={(e) => { e.stopPropagation(); change(o.value); }}>{o.label}</button>{/each}
 </div>
 <style>
-  .choice { display: inline-flex; padding: 3px; border-radius: 8px; background: var(--well); }
-  button { flex: 1; height: 30px; padding: 0 12px; border: 0; border-radius: 5px; background: none; color: var(--soft); font: inherit; font-weight: 530; white-space: nowrap; transition: background 120ms, color 120ms; }
+  .choice { display: inline-flex; padding: 3px; border-radius: 11px; background: var(--well); }
+  button { flex: 1; height: 30px; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: var(--soft); font: inherit; font-weight: 530; white-space: nowrap; transition: background 120ms, color 120ms; }
   button:hover { color: var(--ink); }
-  button[aria-checked='true'] { background: var(--hover); color: var(--ink); } :global([data-light]) button[aria-checked='true'] { background: #fff; }
+  button[aria-checked='true'] { background: var(--pick); color: var(--on-pick); }
   .small button { height: 24px; padding: 0 8px; font-size: 13px; }
 </style>

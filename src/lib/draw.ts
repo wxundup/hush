@@ -1,16 +1,16 @@
-/** Theme colors for canvases, reread only when the theme changes. */
-let colors: Record<string, string> = {}, fresh = false;
-export const repaint = () => { fresh = false; };
-export function palette() {
-  if (!fresh) { fresh = true; const c = getComputedStyle(document.documentElement); colors = Object.fromEntries(['ink', 'soft', 'faint', 'line', 'track', 'voice', 'noise', 'bad', 'well', 'fill'].map((k) => [k, c.getPropertyValue(`--${k}`).trim()])); }
-  return colors;
+/** The colors around a canvas depend on the theme and on whether it sits on orange or on blue. Reread only when the theme changes. */
+let colors = new WeakMap<Element, Record<string, string>>();
+export const repaint = () => { colors = new WeakMap(); };
+function palette(at: Element) {
+  let p = colors.get(at); if (!p) { const c = getComputedStyle(at); colors.set(at, (p = Object.fromEntries(['ink', 'soft', 'faint', 'line', 'track', 'voice', 'noise', 'bad', 'fill', 'pick'].map((k) => [k, c.getPropertyValue(`--${k}`).trim()])))); }
+  return p;
 }
 /** Clears the canvas at full screen resolution and returns it in CSS pixels. */
 export function begin(c: HTMLCanvasElement) {
   const r = devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
   if (c.width !== Math.round(w * r) || c.height !== Math.round(h * r)) { c.width = Math.round(w * r); c.height = Math.round(h * r); }
   const g = c.getContext('2d')!; g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, w, h);
-  return { g, w, h, p: palette() };
+  return { g, w, h, p: palette(c) };
 }
 export const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 export const LOW = 60, HIGH = 18000;

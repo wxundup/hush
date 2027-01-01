@@ -16,13 +16,13 @@
   const slowed = $derived(r.trials.filter((t) => t.slow && t.fps > t.slow * 1.2)), best = $derived(slowed.length ? slowed.find((t) => s.mode && id(t.mode) === id(s.mode)) ?? slowed.reduce((a, b) => (b.fps / b.slow! > a.fps / a.slow! ? b : a)) : null);
   const modes = $derived([{ value: '', label: s.mode && !r.mode ? `Automatic, ${size(s.mode)} at ${Math.round(s.mode.fps)}` : 'Automatic' }, ...useful.toSorted((a, b) => b.w * b.h - a.w * a.h || b.fps - a.fps).map((m) => ({ value: id(m), label: `${size(m)} at ${Math.round(m.fps)}, ${sent(m)}` }))]);
 </script>
-{#if !chosen}<p class="about">Plug in a webcam and Hush reads what it can do from the camera itself.</p>
+{#if !chosen}<p class="about">Plug in a webcam to see what it can do.</p>
 {:else}
 {#if facts.length}<dl>{#each facts as [a, b] (a)}<div><dt>{a}</dt><dd>{b}</dd></div>{/each}</dl>{/if}
 {#if k?.note}<p class="about">{k.note}</p>{/if}
 {#if sheet?.faster}<p class="tip"><Icon name="warning" size={18} />This camera can use USB 3, but it sits in a slower port. Move it to a USB 3 port for larger and faster pictures.</p>{/if}
 
-<div class="block"><div class="line"><div><h3>Find its real limits</h3><p>{r.trials.length ? (best ? `In this light the camera drops to ${Math.round(best.slow!)} fps by itself. Hush holds it at ${Math.round(best.fps)}.` : 'Automatic now goes by these results.') : 'Runs every size and format for a moment and measures what really arrives. Takes about 15 seconds.'}</p></div>
+<div class="block"><div class="line"><div><h3>Find its real limits</h3><p>{r.trials.length ? (best ? `In this light the camera drops to ${Math.round(best.slow!)} fps by itself. Hush holds it at ${Math.round(best.fps)}.` : 'Automatic now goes by these results.') : 'Measures every size and format. Takes about 15 seconds.'}</p></div>
   <button class={['btn', { main: !r.trials.length }]} type="button" disabled={s.phase === 'testing' || s.covered} onclick={() => invoke('camera_test', { on: true })}>{r.trials.length ? 'Test again' : 'Test my camera'}</button></div>
   {#if r.trials.length}<table><thead><tr><th>Picture</th><th>Sent as</th><th>By itself</th><th>With Hush</th></tr></thead><tbody>{#each r.trials as t (id(t.mode))}<tr class={{ used: s.mode && id(s.mode) === id(t.mode) }}><td>{size(t.mode)}</td><td>{sent(t.mode)}</td><td>{t.slow ? `${Math.round(t.slow)} fps` : ''}</td><td>{t.error ? 'Does not work' : `${Math.round(t.fps)} fps`}</td></tr>{/each}</tbody></table>{/if}
 </div>
@@ -30,8 +30,8 @@
 <div class="params">
   <div><h3>Prefer</h3><Choice label="Prefer" value={r.priority} options={[{ value: 'picture', label: 'Best picture' }, { value: 'speed', label: 'Highest frame rate' }]} change={(v) => hush.setCamera({ rig: { priority: v as any, mode: null } })} /></div>
   <div><h3>Picture size</h3><Select label="Picture size" value={r.mode ? id(r.mode) : ''} options={modes} change={(v) => hush.setCamera({ rig: { mode: s.modes.find((m) => id(m) === v) ?? null } })} /></div>
-  {#if s.maySlow !== null}<div class="line"><div><h3>Full speed in dim light</h3><p>Webcams slow down to collect more light. Hush keeps the speed and brightens the picture itself.</p></div><Switch label="Full speed in dim light" on={r.fullSpeed} change={(v) => hush.setCamera({ rig: { fullSpeed: v } })} /></div>{/if}
-  {#if s.dials.some((d) => d.id === 'sharpness')}<div class="line"><div><h3>Skip its own sharpening</h3><p>It draws pale outlines around everything. Hush sharpens afterwards, without them.</p></div><Switch label="Skip its own sharpening" on={r.soft} change={(v) => hush.setCamera({ rig: { soft: v } })} /></div>{/if}
+  {#if s.maySlow !== null}<div class="line"><h3>Full speed in dim light</h3><Switch label="Full speed in dim light" on={r.fullSpeed} change={(v) => hush.setCamera({ rig: { fullSpeed: v } })} /></div>{/if}
+  {#if s.dials.some((d) => d.id === 'sharpness')}<div class="line"><div><h3>Skip its own sharpening</h3><p>Hush sharpens afterwards, without pale outlines.</p></div><Switch label="Skip its own sharpening" on={r.soft} change={(v) => hush.setCamera({ rig: { soft: v } })} /></div>{/if}
   {#if s.mains !== null}<div><h3>Flickering lamps</h3><Choice label="Flickering lamps" value={String(r.mains ?? s.mains)} options={[{ value: '0', label: 'Ignore' }, { value: '1', label: '50 Hz' }, { value: '2', label: '60 Hz' }]} change={(v) => hush.setCamera({ rig: { mains: +v } })} /><p>North America uses 60 Hz, most other places 50 Hz.</p></div>{/if}
 </div>
 
@@ -43,13 +43,12 @@
       <Slider p={{ key: d.id, label: x.name, help: '', min: d.min, max: d.max, step: d.step, unit: '' }} value={d.value} off={d.auto} reset={d.def} show={x.show} change={(v) => hush.setDial(d.id, v, false)} /></div>
   {/each}
 </div>
-<p class="about last">Your camera gets its own settings back when Hush lets go of it.</p>
 {/if}
 {/if}
 <style>
-  p { color: var(--soft); font-size: 13px; text-wrap: pretty; } .about { margin: 8px 0 0; } .last { margin-top: 20px; }
-  dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px 20px; margin: 8px 0 0; } dt { color: var(--soft); font-size: 13px; } dd { margin: 0; font-weight: 600; }
-  .tip { display: flex; gap: 10px; margin-top: 14px; padding: 10px 12px; border-radius: 8px; background: var(--raised); color: var(--ink); }
+  p { color: var(--soft); font-size: 13px; text-wrap: pretty; } .about { margin: 8px 0 0; }
+  dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px 20px; margin: 16px 0 0; } dt { color: var(--soft); font-size: 13px; } dd { margin: 0; font-weight: 600; }
+  .tip { display: flex; gap: 10px; margin-top: 14px; padding: 10px 12px; border-radius: 14px; background: var(--raised); color: var(--ink); }
   .block { margin-top: 20px; } .line { display: flex; align-items: center; justify-content: space-between; gap: 20px; } .line > .btn { flex: none; }
   table { width: 100%; margin-top: 10px; border-collapse: collapse; } th { color: var(--soft); font-size: 13px; font-weight: 500; text-align: left; } th, td { padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); } th:nth-child(n + 3), td:nth-child(n + 3) { width: 88px; padding-right: 0; text-align: right; } .used td { font-weight: 620; }
   .params { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px 32px; margin-top: 22px; } .params :global(.choice), .params :global(.select) { display: flex; margin: 6px 0; } .params :global(select) { width: 100%; }
