@@ -48,4 +48,4 @@ Asked for, and where it stands.
 - [x] Six themes, each with dark or light panels
 - [x] App, tray, installer and Stream Deck pictures
 - [ ] Seen with the real microphone and webcam
-- [ ] Released as 0.5.0
+- [x] Released as 0.5.0

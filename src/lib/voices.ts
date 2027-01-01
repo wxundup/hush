@@ -12,4 +12,3 @@ export function dial(set: Record<string, number>) {
   const v = hush.mic.voice; if (!v.on) { if (!Object.values(set).some(Boolean)) return; hush.changeMic((m) => Object.assign(m.voice, { pitch: 0, size: 0, on: true })); }
   for (const [k, x] of Object.entries(set)) if (hush.mic.voice[k] !== x) hush.edit('voice', k, x);
 }
-export const sing = () => hush.changeMic((m) => { m.inTune.on = !m.inTune.on; });

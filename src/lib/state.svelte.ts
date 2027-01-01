@@ -24,7 +24,11 @@ class Hush {
   /** Shows the webcam on the Live page although no app is using it. */
   peek = $state(false);
   /** The setting whose details are on screen. */
-  private picked = $state({ sound: 'noise', camera: 'hardware', files: '' }); private get list() { return this.page === 'camera' || this.page === 'files' ? this.page : 'sound'; } get selected() { return this.picked[this.list]; } set selected(v: string) { this.picked[this.list] = v; }
+  private picked = $state({ sound: 'noise', camera: 'hardware', files: '' }); private get list() { return this.page === 'camera' || this.page === 'files' ? this.page : 'sound'; } get selected() { return this.picked[this.list]; } set selected(v: string) {
+    this.picked[this.list] = v; if (this.list !== 'sound') return;
+    // Its place is taken by a finished mic check, or by the offer to run one.
+    if (this.check.phase === 'done' || this.check.phase === 'failed') this.cancelCheck(); else if (this.check.phase === 'idle' && !this.prefs.welcomed) this.setPrefs({ welcomed: true });
+  }
   setup = $state(false); spot = $state('');
   toast = $state<{ text: string; undo?: boolean } | null>(null);
   private undos = $state<Record<string, number>>({}); adding = $state(false);
@@ -47,8 +51,6 @@ class Hush {
   get item() { return this.files.find((f) => f.id === this.file); }
   /** Whether sound is passing through the settings on screen right now. */
   get flowing() { return this.page === 'camera' ? this.cam.improve && this.cam.status.phase === 'live' : this.page === 'files' ? !!this.frame?.files.on : this.live.on; }
-  /** What the live mic sounds like before and after cleaning, even while a file is on screen. */
-  get listening() { return this.page === 'files' ? undefined : this.frame?.read; }
   get readings() { return (this.page === 'camera' ? this.cam.status.reading : this.frame?.read) as Frame['read'] | undefined; }
 
   async start() {
