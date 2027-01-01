@@ -2,6 +2,16 @@
 
 `npm run release` takes the notes for a release, and for the update window inside Hush, from the first section. Keep one line per point.
 
+## 0.5.0
+
+- Hush is redesigned: calmer, easier to read, and the same on every page. Your sound or picture is on the left with the chosen setting under it, and the whole list of settings is always on the right.
+- The side bar says what each part is doing, for example whether an app is listening to your mic.
+- New Live page with your camera, your voice and your sounds together, for while you stream.
+- Mute, cover the camera, save the last 30 seconds and record are at the bottom of every page.
+- The voice changer has a map: drag your voice between deeper and higher, and between a smaller and a bigger body.
+- Sounds are a list, with name, shortcut and volume right there.
+- Ctrl+1 to Ctrl+6 switch pages. Moving through number boxes with the Tab key no longer switches settings on.
+
 ## 0.4.0
 
 - Hush Camera now offers 4K at 30 pictures a second, for OBS and recordings.

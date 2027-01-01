@@ -2,7 +2,7 @@
 
 Hush makes a cheap microphone and a cheap webcam look and sound good on Windows. It cleans both live, so OBS, Discord and games get a clear voice and a clean picture, and it cleans recordings you already have. Everything runs on your PC. Nothing is uploaded.
 
-![The Files page, cleaning an interview](docs/files.png)
+![The Files page, cleaning a recording](docs/files.png)
 
 ## What it does
 
@@ -16,7 +16,7 @@ Hush makes a cheap microphone and a cheap webcam look and sound good on Windows.
 
 **Calls.** Use a soundboard, record what others hear, save the last 30 seconds, set push to talk, and run all of it from shortcuts or a Stream Deck.
 
-![The Voice page, with the voice changer on](docs/voice.png)
+![The Voice page](docs/voice.png)
 
 ## Install
 
@@ -43,12 +43,12 @@ On a 16-thread PC, a 5 minute recording takes about 25 seconds in **Best** quali
 
 ## Clean your microphone
 
-1. Open **Voice** and pick your microphone at the top left.
+1. Open **Voice** and pick your microphone at the top.
 2. Press **Set up** to add the Hush microphone to Windows. If you already use VB-CABLE, Hush can send your voice there instead.
 3. Press **Tune to my mic** and follow the two steps. It takes about 15 seconds.
 4. In Discord, OBS or your game, pick **Microphone (Hush)** and switch off that app's own noise suppression.
 
-Every feature has an on/off switch and an amount in the list, and all of its settings on the right. Ctrl+F finds a setting by everyday words, Ctrl+Z undoes, and double-clicking a slider resets it.
+Every feature has an on/off switch and an amount in the list on the right. Pick one to see what it does to your sound, with all of its settings. Ctrl+F finds a setting by everyday words, Ctrl+Z undoes, and double-clicking a slider resets it.
 
 **Settings** has the shortcuts, push to talk and **Add to Stream Deck**, which needs Stream Deck 7.1 or newer. Recordings go to the Hush folder in your Music folder.
 

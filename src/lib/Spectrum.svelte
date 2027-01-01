@@ -3,7 +3,7 @@
   import { byId } from './schema';
   import { hush } from './state.svelte';
   let { id }: { id: string } = $props();
-  let canvas = $state<HTMLCanvasElement>()!; let box = $state<HTMLDivElement>()!; let w = $state(340); const h = 190;
+  let canvas = $state<HTMLCanvasElement>()!; let box = $state<HTMLDivElement>()!; let w = $state(340); const h = $derived(Math.round(Math.min(280, Math.max(190, w * 0.42))));
   const centers = [100, 160, 250, 400, 630, 1000, 1600, 2500, 4000, 6300, 10000];
   const bands = [['low', 'Bass'], ['mud', 'Low mids'], ['mid', 'Mids'], ['presence', 'Presence'], ['air', 'Air']] as const;
   const isEq = $derived(id === 'eq');

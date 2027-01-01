@@ -17,7 +17,7 @@ export const note = (hz: number) => NOTES[((Math.round(69 + 12 * Math.log2(hz / 
 export const signed = (v: number) => (Math.abs(v) < 0.5 ? '0 dB' : `${v > 0 ? '+' : '\u2212'}${Math.abs(v).toFixed(0)} dB`);
 const cut = (v: number) => (v < -0.5 ? signed(v) : '');
 
-export const groups = ['Change your voice', 'Clean up', 'Level', 'Tone'];
+export const groups = ['Clean up', 'Level', 'Tone', 'Change your voice'];
 export const features: Feature[] = [
   { id: 'voice', group: 'Change your voice', name: 'Voice changer', icon: 'mask-happy', main: 'pitch', view: 'pitch',
     about: 'Makes you sound deeper or higher and still like a real person.', words: 'pitch deep deeper low high higher tone formant gender male female man woman girl boy child giant monster anonymous disguise morph modulator semitone',

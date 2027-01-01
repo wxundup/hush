@@ -38,3 +38,11 @@ Asked for, and where it stands.
 - [x] Graphics load cut: 1080p 23% to 15%, 4K with the face 57% to 31% (RTX 5070 Ti, pretend webcam)
 - [ ] Blue screen 0xD1 on 2026-12-30 at 21:39 during a camera test. Suspect: usbip-win2 0.9.8.1 in low-latency mode. Read the dump before the next test that plugs in virtual devices
 - [x] Released as 0.4.0
+
+## Asked on 2026-12-30: redesign for streamers and Steam (branch `redesign`)
+- [x] First try, with a mascot and bright colors: rejected on 2026-12-31 as immature. The user wants mature, quiet, very useful and readable
+- [x] Second try: neutral graphite, amber only for the cleaned signal, red only for muted, recording or broken
+- [x] Same layout on Voice, Camera and Files, Live page, side bar with live status, bottom bar, voice map, sounds as a list
+- [x] App, tray, installer and Stream Deck pictures
+- [ ] Seen with the real microphone and webcam
+- [ ] Released as 0.5.0

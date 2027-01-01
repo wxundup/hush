@@ -16,7 +16,6 @@
   const slowed = $derived(r.trials.filter((t) => t.slow && t.fps > t.slow * 1.2)), best = $derived(slowed.length ? slowed.find((t) => s.mode && id(t.mode) === id(s.mode)) ?? slowed.reduce((a, b) => (b.fps / b.slow! > a.fps / a.slow! ? b : a)) : null);
   const modes = $derived([{ value: '', label: s.mode && !r.mode ? `Automatic, ${size(s.mode)} at ${Math.round(s.mode.fps)}` : 'Automatic' }, ...useful.toSorted((a, b) => b.w * b.h - a.w * a.h || b.fps - a.fps).map((m) => ({ value: id(m), label: `${size(m)} at ${Math.round(m.fps)}, ${sent(m)}` }))]);
 </script>
-<header><h2>{k?.name ?? sheet?.product ?? chosen?.name ?? 'No camera yet'}</h2></header>
 {#if !chosen}<p class="about">Plug in a webcam and Hush reads what it can do from the camera itself.</p>
 {:else}
 {#if facts.length}<dl>{#each facts as [a, b] (a)}<div><dt>{a}</dt><dd>{b}</dd></div>{/each}</dl>{/if}
@@ -48,12 +47,12 @@
 {/if}
 {/if}
 <style>
-  header { display: flex; align-items: center; min-height: 36px; } p { color: var(--soft); font-size: 13px; text-wrap: pretty; } .about { margin: 8px 0 0; } .last { margin-top: 20px; }
+  p { color: var(--soft); font-size: 13px; text-wrap: pretty; } .about { margin: 8px 0 0; } .last { margin-top: 20px; }
   dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px 20px; margin: 8px 0 0; } dt { color: var(--soft); font-size: 13px; } dd { margin: 0; font-weight: 600; }
-  .tip { display: flex; gap: 10px; margin-top: 14px; padding: 10px 12px; border-radius: 8px; background: var(--voice-soft); color: var(--ink); }
+  .tip { display: flex; gap: 10px; margin-top: 14px; padding: 10px 12px; border-radius: 8px; background: var(--raised); color: var(--ink); }
   .block { margin-top: 20px; } .line { display: flex; align-items: center; justify-content: space-between; gap: 20px; } .line > .btn { flex: none; }
-  table { width: 100%; margin-top: 10px; border-collapse: collapse; } th { color: var(--soft); font-size: 13px; font-weight: 500; text-align: left; } th, td { padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); } th:nth-child(n + 3), td:nth-child(n + 3) { width: 88px; padding-right: 0; text-align: right; } .used td { color: var(--voice); font-weight: 600; }
-  .params { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 18px 32px; margin-top: 22px; } .params :global(.choice), .params :global(.select) { display: flex; margin: 6px 0; } .params :global(select) { width: 100%; }
+  table { width: 100%; margin-top: 10px; border-collapse: collapse; } th { color: var(--soft); font-size: 13px; font-weight: 500; text-align: left; } th, td { padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); } th:nth-child(n + 3), td:nth-child(n + 3) { width: 88px; padding-right: 0; text-align: right; } .used td { font-weight: 620; }
+  .params { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px 32px; margin-top: 22px; } .params :global(.choice), .params :global(.select) { display: flex; margin: 6px 0; } .params :global(select) { width: 100%; }
    .params > .line { align-items: flex-start; }
   .dialhead { min-height: 36px; margin-top: 28px; } .dialhead + .params { margin-top: 8px; } .dial { display: grid; grid-template-columns: 1fr auto; align-items: center; min-height: 52px; } .dial > :global(.slider) { grid-column: 1 / -1; } .auto { display: flex; align-items: center; gap: 8px; color: var(--soft); font-size: 13px; }
 </style>

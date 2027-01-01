@@ -1,8 +1,8 @@
 /** Theme colors for canvases, reread only when the theme changes. */
-let key = ''; let colors: Record<string, string> = {};
+let colors: Record<string, string> = {}, fresh = false;
+export const repaint = () => { fresh = false; };
 export function palette() {
-  const now = `${document.documentElement.dataset.theme}${matchMedia('(prefers-color-scheme: light)').matches}`;
-  if (now !== key) { key = now; const c = getComputedStyle(document.documentElement); colors = Object.fromEntries(['ink', 'soft', 'faint', 'line', 'track', 'voice', 'noise', 'bad', 'well', 'fill'].map((k) => [k, c.getPropertyValue(`--${k}`).trim()])); }
+  if (!fresh) { fresh = true; const c = getComputedStyle(document.documentElement); colors = Object.fromEntries(['ink', 'soft', 'faint', 'line', 'track', 'voice', 'noise', 'bad', 'well', 'fill'].map((k) => [k, c.getPropertyValue(`--${k}`).trim()])); }
   return colors;
 }
 /** Clears the canvas at full screen resolution and returns it in CSS pixels. */

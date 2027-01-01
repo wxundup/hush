@@ -17,6 +17,6 @@
   <p class="soft">{d === 'attached' ? 'Connected. Pick “Microphone (Hush)” in any app.' : 'Installed. It connects when you send your voice to the Hush microphone.'}</p>
 {/if}
 <style>
-  .strip { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin: 0 20px 12px; padding: 12px 16px; border-radius: 10px; background: var(--voice-soft); }
-  .always { margin: 0; } p { color: var(--soft); text-wrap: pretty; } .strip p { color: var(--ink); opacity: 0.85; }
+  .strip { display: flex; align-items: center; justify-content: space-between; gap: 20px; flex: none; margin: 12px 20px 0; padding: 12px 14px 12px 16px; border-radius: 8px; background: var(--raised); } .strip .btn:not(.main) { background: var(--hover); } .strip .btn { flex: none; }
+  .always { margin: 0; } p { color: var(--soft); font-size: 13.5px; text-wrap: pretty; } .strip p { margin-top: 2px; }
 </style>

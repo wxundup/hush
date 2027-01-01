@@ -11,8 +11,8 @@
 </div>
 <style>
   .choice { display: inline-flex; padding: 3px; border-radius: 8px; background: var(--well); }
-  button { flex: 1; height: 28px; padding: 0 12px; border: 0; border-radius: 6px; background: none; color: var(--soft); font: inherit; font-weight: 550; white-space: nowrap; transition: background 120ms, color 120ms; }
+  button { flex: 1; height: 30px; padding: 0 12px; border: 0; border-radius: 5px; background: none; color: var(--soft); font: inherit; font-weight: 530; white-space: nowrap; transition: background 120ms, color 120ms; }
   button:hover { color: var(--ink); }
-  button[aria-checked='true'] { background: var(--raised); color: var(--ink); }
-  .small button { height: 24px; padding: 0 9px; font-size: 13px; }
+  button[aria-checked='true'] { background: var(--hover); color: var(--ink); } :global([data-light]) button[aria-checked='true'] { background: #fff; }
+  .small button { height: 24px; padding: 0 8px; font-size: 13px; }
 </style>

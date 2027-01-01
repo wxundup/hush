@@ -17,4 +17,4 @@
 <span class="keys"><button class={['btn', { catching }]} type="button" aria-label="{label} shortcut, {value ? pretty(value) : 'not set'}" onclick={(e) => { if (e.detail || !catching) catching = !catching; }} onkeydown={key} onmousedown={mouse} onblur={() => (catching = false)}>{catching ? (single ? 'Press a key' : 'Press the keys') : value ? pretty(value) : 'Set shortcut'}</button>
   {#if value}<button class="btn plain" type="button" aria-label="Clear the {label} shortcut" onclick={() => change('')}>Clear</button>{/if}</span>
 <svelte:window onmouseup={(e) => { if (single && e.button > 2) e.preventDefault(); }} />
-<style>.keys { display: flex; flex: none; } .catching { border-color: var(--voice); color: var(--voice); }</style>
+<style>.keys { display: flex; flex: none; } .catching, .catching:hover:not(:disabled) { border-color: var(--ink); background: var(--well); }</style>
